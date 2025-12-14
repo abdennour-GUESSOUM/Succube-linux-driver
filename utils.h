@@ -3,7 +3,11 @@
 
 #include <errno.h>
 #include <string.h>
-#include <fcntl.h>
+
+#define O_RDONLY    0
+#define O_WRONLY    1
+#define O_RDWR      2
+#define O_CREAT     0100
 
 #define MAX_CATEGORIES 64
 #define MAX_SUBSCRIBERS 4

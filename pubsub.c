@@ -1,5 +1,5 @@
 #include "utils.h"
-#include <fcntl.h>      // pour O_CREAT, O_RDONLY, etc.
+#include "pubsub.h"
 #include <unistd.h>
 
 int open(char* p_categorie, int p_options, int p_mode) {
