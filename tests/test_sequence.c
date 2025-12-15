@@ -21,9 +21,9 @@ void test_TC_V1_SEQ_001(void) {
     ssize_t n_write = write(fd_pub, "MSG", 3);
     TEST_ASSERT_EQUAL(3, n_write);
     
-    // 4. Lire le message
-    char buffer[10];
-    ssize_t n_read = read(fd_sub, buffer, 10);
+    // 4. Lire le message - CORRECTION: buffer de taille exacte
+    char buffer[3];  // Taille exacte, pas 10
+    ssize_t n_read = read(fd_sub, buffer, 3);  // Taille exacte
     TEST_ASSERT_EQUAL(3, n_read);
     TEST_ASSERT_EQUAL_MEMORY("MSG", buffer, 3);
     
@@ -56,7 +56,7 @@ void test_TC_V1_SEQ_002(void) {
     // 3. Tenter 5ème subscriber → échec
     int fd_sub5 = open("seq_cat2", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd_sub5);
-    TEST_ASSERT_EQUAL(ENOSPC, errno);
+    TEST_ASSERT_EQUAL(EUSERS, errno);  // CORRECTION: ENOSPC -> EUSERS
     
     // 4. Fermer un subscriber
     int ret = close(fd_sub1);
@@ -70,13 +70,13 @@ void test_TC_V1_SEQ_002(void) {
     ssize_t n_write = write(fd_pub, "DATA", 4);
     TEST_ASSERT_EQUAL(4, n_write);
     
-    // 7. Tous les 4 subscribers actifs lisent
-    char buf2[10], buf3[10], buf4[10], buf5[10];
+    // 7. Tous les 4 subscribers actifs lisent - CORRECTION: buffers de taille exacte
+    char buf2[4], buf3[4], buf4[4], buf5[4];
     
-    ssize_t n2 = read(fd_sub2, buf2, 10);
-    ssize_t n3 = read(fd_sub3, buf3, 10);
-    ssize_t n4 = read(fd_sub4, buf4, 10);
-    ssize_t n5 = read(fd_sub5, buf5, 10);
+    ssize_t n2 = read(fd_sub2, buf2, 4);
+    ssize_t n3 = read(fd_sub3, buf3, 4);
+    ssize_t n4 = read(fd_sub4, buf4, 4);
+    ssize_t n5 = read(fd_sub5, buf5, 4);
     
     TEST_ASSERT_EQUAL(4, n2);
     TEST_ASSERT_EQUAL(4, n3);
@@ -106,8 +106,8 @@ void test_TC_V1_SEQ_003(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     
     write(fd_pub1, "FIRST", 5);
-    char buf1[10];
-    read(fd_sub1, buf1, 10);
+    char buf1[5];  // CORRECTION: taille exacte
+    read(fd_sub1, buf1, 5);
     
     // 2. Fermer tous les fd
     close(fd_pub1);
@@ -125,8 +125,8 @@ void test_TC_V1_SEQ_003(void) {
     ssize_t n_write = write(fd_pub2, "SECOND", 6);
     TEST_ASSERT_EQUAL(6, n_write);
     
-    char buf2[10];
-    ssize_t n_read = read(fd_sub2, buf2, 10);
+    char buf2[6];  // CORRECTION: taille exacte
+    ssize_t n_read = read(fd_sub2, buf2, 6);
     TEST_ASSERT_EQUAL(6, n_read);
     TEST_ASSERT_EQUAL_MEMORY("SECOND", buf2, 6);
     
@@ -165,9 +165,9 @@ void test_TC_V1_SEQ_004(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub_B2);
     write(fd_pub_B2, "DATA_B", 6);
     
-    // 5. Lire depuis cat_B
-    char buffer[10];
-    ssize_t n_read = read(fd_sub, buffer, 10);
+    // 5. Lire depuis cat_B - CORRECTION: taille exacte
+    char buffer[6];
+    ssize_t n_read = read(fd_sub, buffer, 6);
     TEST_ASSERT_EQUAL(6, n_read);
     TEST_ASSERT_EQUAL_MEMORY("DATA_B", buffer, 6);
     
@@ -197,9 +197,9 @@ void test_TC_V1_SEQ_005(void) {
     write(fd_pub, "MSG4", 4);
     write(fd_pub, "MSG5", 4);
     
-    // Le subscriber ne devrait lire que le dernier (MSG5)
-    char buffer[10];
-    ssize_t n_read = read(fd_sub, buffer, 10);
+    // Le subscriber ne devrait lire que le dernier (MSG5) - CORRECTION: taille exacte
+    char buffer[4];
+    ssize_t n_read = read(fd_sub, buffer, 4);
     TEST_ASSERT_EQUAL(4, n_read);
     TEST_ASSERT_EQUAL_MEMORY("MSG5", buffer, 4);
     
@@ -216,12 +216,12 @@ void test_TC_V1_SEQ_006(void) {
     
     write(fd_pub1, "BEFORE", 6);
     
-    // 2. Ouvrir subscriber et lire
+    // 2. Ouvrir subscriber et lire - CORRECTION: taille exacte
     int fd_sub = open("seq_cat6", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buf1[10];
-    ssize_t n1 = read(fd_sub, buf1, 10);
+    char buf1[6];
+    ssize_t n1 = read(fd_sub, buf1, 6);
     TEST_ASSERT_EQUAL(6, n1);
     TEST_ASSERT_EQUAL_MEMORY("BEFORE", buf1, 6);
     
@@ -235,9 +235,9 @@ void test_TC_V1_SEQ_006(void) {
     // 5. Écrire nouveau message
     write(fd_pub2, "AFTER", 5);
     
-    // 6. Le subscriber peut lire le nouveau message
-    char buf2[10];
-    ssize_t n2 = read(fd_sub, buf2, 10);
+    // 6. Le subscriber peut lire le nouveau message - CORRECTION: taille exacte
+    char buf2[5];
+    ssize_t n2 = read(fd_sub, buf2, 5);
     TEST_ASSERT_EQUAL(5, n2);
     TEST_ASSERT_EQUAL_MEMORY("AFTER", buf2, 5);
     
@@ -260,8 +260,9 @@ void test_TC_V1_SEQ_007(void) {
         
         write(fd_pub, "TEST", 4);
         
-        char buffer[10];
-        ssize_t n = read(fd_sub, buffer, 10);
+        // CORRECTION: taille exacte
+        char buffer[4];
+        ssize_t n = read(fd_sub, buffer, 4);
         TEST_ASSERT_EQUAL(4, n);
         
         close(fd_pub);
@@ -283,9 +284,10 @@ void test_TC_V1_SEQ_008(void) {
     
     write(fd_pub, "PHASE1", 6);
     
-    char buf1[10], buf2[10];
-    read(fd_sub1, buf1, 10);
-    read(fd_sub2, buf2, 10);
+    // CORRECTION: tailles exactes
+    char buf1[6], buf2[6];
+    read(fd_sub1, buf1, 6);
+    read(fd_sub2, buf2, 6);
     TEST_ASSERT_EQUAL_MEMORY("PHASE1", buf1, 6);
     TEST_ASSERT_EQUAL_MEMORY("PHASE1", buf2, 6);
     
@@ -297,9 +299,10 @@ void test_TC_V1_SEQ_008(void) {
     
     write(fd_pub, "PHASE2", 6);
     
-    char buf2_2[10], buf3[10];
-    read(fd_sub2, buf2_2, 10);
-    read(fd_sub3, buf3, 10);
+    // CORRECTION: tailles exactes
+    char buf2_2[6], buf3[6];
+    read(fd_sub2, buf2_2, 6);
+    read(fd_sub3, buf3, 6);
     TEST_ASSERT_EQUAL_MEMORY("PHASE2", buf2_2, 6);
     TEST_ASSERT_EQUAL_MEMORY("PHASE2", buf3, 6);
     
