@@ -7,13 +7,13 @@ SRC = categories.c fdtable.c pubsub.c
 OBJ = $(SRC:.c=.o)
 
 # Test files
-TEST_SRC = tests/test_open.c tests/test_main.c
+TEST_SRC = tests/test_open.c tests/test_write.c tests/test_main.c
 TEST_OBJ = $(TEST_SRC:.c=.o)
 UNITY_OBJ = Unity/src/unity.o
 
 # Executables
 MAIN_EXE = exe
-TEST_EXE = test_open
+TEST_EXE = test_runner
 
 # Default target
 all: $(MAIN_EXE)
@@ -26,7 +26,7 @@ $(MAIN_EXE): main.o $(OBJ)
 test: $(TEST_EXE)
 	./$(TEST_EXE)
 
-# Build test executable
+# Build test executable (unifié avec open et write)
 $(TEST_EXE): $(TEST_OBJ) $(OBJ) $(UNITY_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
