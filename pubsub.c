@@ -19,9 +19,10 @@
 
 // TODOS :
 // VERIFIER QUE P_MODE N'EST PAS NULL 
-// REVOIR LE TRUC DE MAX DE SORTE QU'IL SOIT DINAMIQUE S'IL LE FAUT 
+// REVOIR LE TRUC DE MAX DE SORTE QU'IL SOIT DYNAMIQUE S'IL LE FAUT 
 // REVOIR L'EXCLUSION MUTUELLE S'IL LE FAUT EN CAS D'INTERRUPTIONS
-// REVOIR LA GESION DU \0
+// REVOIR LQUE LA TAILLE DE P_SIZE = STRLENGHT(P_MESSAGE)-----------------------DONE
+// REVOIR LA GESION DU \0----------------------------------DONE
 // ECRIRE LA DOCUMENTATION
 
 /***********************OPEN*********************/
@@ -124,6 +125,9 @@ int open(char* p_categorie, int p_options, int p_mode) {
         
         return fd;
     }
+
+    errno = EINVAL;
+    return -1;
 }
 
 
@@ -152,7 +156,7 @@ int write(int p_fd, char* p_message, int p_size)
     }
 
     //TEST SUR LA VALIDITE DU MESSAGE ET ECRITURE DU MESSAGE(V1-E12)
-    if (p_message == NULL || p_size != strlen(p_message)) {
+    if (p_message == NULL || p_size != (int) strlen(p_message)) {
         errno = EINVAL;
         return -1;
     }
@@ -165,7 +169,7 @@ int write(int p_fd, char* p_message, int p_size)
     }
     
     // Retourner la taille écrite (V1-E12)
-    return p_size;
+    return strlen(cat->last_msg) ;
 }
 
 
@@ -231,7 +235,7 @@ int read(int p_fd, char* p_message, int p_size)
     cat->msg_read[sub_idx] = 1;
 
     // Retourner la taille lue (V1-E15, V1-E15)
-    return cat->last_msg_size;
+    return strlen(p_message);
 }
 
 
