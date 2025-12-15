@@ -39,9 +39,3 @@ category_t* categ_create(const char* name, int mode) {
 }
 
 
-
-void categ_reset_read_flags(category_t* cat) {
-    // TODO: mettre tous les msg_read[] à 0
-}
-
-

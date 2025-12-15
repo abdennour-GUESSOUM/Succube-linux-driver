@@ -1,6 +1,5 @@
 #include "utils.h"
-#include <fcntl.h>      
-#include <unistd.h>
+#include "pubsub.h"
 #include <string.h>
 
 //REMARQUE : chaque exigence est mentionnée au moment de sa réalisation V1-E20 qui est implicitement incluse dans la conception 
@@ -21,8 +20,7 @@
 // TODOS :
 // VERIFIER QUE P_MODE N'EST PAS NULL 
 // REVOIR LE TRUC DE MAX DE SORTE QU'IL SOIT DINAMIQUE S'IL LE FAUT 
-// REVOIR L'EXCLUSION MUTUELLE S'IL LE FAUT
-// REVOIR SI ON DOIT VERIFIER QUE LE P_SIZE = STRLENGHT(MESSAGE) 
+// REVOIR L'EXCLUSION MUTUELLE S'IL LE FAUT EN CAS D'INTERRUPTIONS
 // REVOIR LA GESION DU \0
 // ECRIRE LA DOCUMENTATION
 
@@ -142,7 +140,7 @@ int write(int p_fd, char* p_message, int p_size)
     }
 
     // TEST SUR LA TAILLE MIN ET MAX DU MESSAGE  (V1-E13, V1-E19)
-    if (p_size < 1 || p_size > MAX_MSG_SIZE) {
+    if (p_size < 1 || p_size > MAX_MSG_SIZE ) {
         errno = EINVAL;
         return -1;
     }
@@ -154,7 +152,7 @@ int write(int p_fd, char* p_message, int p_size)
     }
 
     //TEST SUR LA VALIDITE DU MESSAGE ET ECRITURE DU MESSAGE(V1-E12)
-    if (p_message == NULL) {
+    if (p_message == NULL || p_size != strlen(p_message)) {
         errno = EINVAL;
         return -1;
     }

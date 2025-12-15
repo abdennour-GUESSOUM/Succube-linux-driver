@@ -2,6 +2,8 @@
 #define PUBSUB_H
 
 #include <stddef.h>
+#include <utils.h>
+
 
 int open(char* p_categorie, int p_options, int p_mode);
 int read(int p_fd, char* p_message, int p_size);
