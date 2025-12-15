@@ -174,7 +174,9 @@ int write(int p_fd, char* p_message, int p_size)
         errno = EINVAL;
         return -1;
     }
-    memcpy(cat->last_msg, p_message, p_size);
+    strncpy(cat->last_msg, p_message, p_size);
+    cat->last_msg[p_size] = '\0';
+    
     cat->last_msg_size = p_size;
     
     // Réinitialiser la lecture des subscribers
@@ -243,13 +245,15 @@ int read(int p_fd, char* p_message, int p_size)
     }
 
     // Copier le message
+    //memcpy(p_message, cat->last_msg, cat->last_msg_size + 1); 
     memcpy(p_message, cat->last_msg, cat->last_msg_size);
 
     // Mettre à jour la lecture du subscriber
     cat->msg_read[sub_idx] = 1;
 
     // Retourner la taille lue (V1-E15, V1-E15)
-    return strlen(p_message);
+    //return strlen(p_message);
+    return p_size;
 }
 
 

@@ -17,6 +17,7 @@
 
 typedef struct category {
     char name[64];
+    int exists;
     
     char last_msg[MAX_MSG_SIZE];
     int last_msg_size;
