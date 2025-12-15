@@ -256,6 +256,7 @@ void test_TC_V1_SEQ_008(void) {
     TEST_ASSERT_EQUAL_MEMORY("PHASE2", buf2_2, 6);
     TEST_ASSERT_EQUAL_MEMORY("PHASE2", buf3, 6);
     
+    
     close(fd_pub);
     close(fd_sub2);
     close(fd_sub3);
