@@ -56,6 +56,22 @@ void test_TC_V1_CLOSE_E001(void);
 void test_TC_V1_CLOSE_E002(void);
 void test_TC_V1_CLOSE_E003(void);
 
+// Déclarations des tests IOCTL
+void test_TC_V1_IOCTL_001(void);
+
+
+// declaration des sequence
+
+void test_TC_V1_SEQ_001(void);
+void test_TC_V1_SEQ_002(void);
+void test_TC_V1_SEQ_003(void);
+void test_TC_V1_SEQ_004(void);
+void test_TC_V1_SEQ_005(void);
+void test_TC_V1_SEQ_006(void);
+void test_TC_V1_SEQ_007(void);
+void test_TC_V1_SEQ_008(void);
+
+
 int main(void) {
     UNITY_BEGIN();
     
@@ -149,6 +165,31 @@ int main(void) {
     RUN_TEST(test_TC_V1_CLOSE_E001);
     RUN_TEST(test_TC_V1_CLOSE_E002);
     RUN_TEST(test_TC_V1_CLOSE_E003);
+
+    printf("\n\n╔═══════════════════════════════════════════╗\n");
+    printf("║  TESTS IOCTL() - VERSION 1                ║\n");
+    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
+    printf("╚═══════════════════════════════════════════╝\n");
+
+    printf("\n===== CAS NOMINAL (Non supporté en V1) =====\n");
+    RUN_TEST(test_TC_V1_IOCTL_001);
+
+    printf("\n\n╔═══════════════════════════════════════════╗\n");
+    printf("║  TESTS SÉQUENCES - VERSION 1              ║\n");
+    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
+    printf("╚═══════════════════════════════════════════╝\n");
+
+    printf("\n===== SÉQUENCES COMPLÈTES =====\n");
+    RUN_TEST(test_TC_V1_SEQ_001);
+    RUN_TEST(test_TC_V1_SEQ_002);
+    RUN_TEST(test_TC_V1_SEQ_003);
+    RUN_TEST(test_TC_V1_SEQ_004);
+    RUN_TEST(test_TC_V1_SEQ_005);
+    RUN_TEST(test_TC_V1_SEQ_006);
+    RUN_TEST(test_TC_V1_SEQ_007);
+    RUN_TEST(test_TC_V1_SEQ_008);
+
+
     
     return UNITY_END();
 }

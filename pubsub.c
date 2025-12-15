@@ -299,5 +299,9 @@ int close(int p_fd)
 
 int ioctl(int p_fd, int p_request, int p_options) {
     // Retourner toujours -1 (V1-E9)
+    (void)p_fd;
+    (void)p_request;
+    (void)p_options;
+    errno = ENOSYS;
     return -1;
 }

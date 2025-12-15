@@ -3,6 +3,7 @@
 
 #include <errno.h>
 #include <string.h>
+#include <sys/types.h>
 
 #define O_RDONLY    0x01
 #define O_WRONLY    0x02

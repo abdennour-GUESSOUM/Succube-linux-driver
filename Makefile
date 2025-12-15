@@ -7,7 +7,7 @@ SRC = categories.c fdtable.c pubsub.c
 OBJ = $(SRC:.c=.o)
 
 # Test files
-TEST_SRC = tests/test_open.c tests/test_write.c tests/test_read.c tests/test_close.c tests/test_main.c
+TEST_SRC = tests/test_open.c tests/test_write.c tests/test_sequence.c tests/test_read.c tests/test_close.c tests/test_ioctl.c tests/test_main.c
 TEST_OBJ = $(TEST_SRC:.c=.o)
 UNITY_OBJ = Unity/src/unity.o
 
