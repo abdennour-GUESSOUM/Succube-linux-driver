@@ -11,7 +11,7 @@
 //ENOMEM = out of memory
 //ENOENT = no such file or directory
 //EBUSY = device or ressource busy
-//ENOSPC = no space left on device      --moins representatif  
+//EUSERS = too many users
 //EBADF = bad file number
 //ENOMSG = no message of desired type
 //EAGAIN = try again
@@ -119,7 +119,7 @@ int open(char* p_categorie, int p_options, int p_mode) {
 
         // TEST SUR LE NOMBRE MAX DE SUBSCRIBERS (V1-E3)
         if (cat->subscribers_count >= MAX_SUBSCRIBERS) {
-            errno = ENOSPC;  // plus de place
+            errno = EUSERS;  // plus de place
             return -1;
         }
 

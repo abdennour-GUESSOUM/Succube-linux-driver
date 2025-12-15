@@ -133,7 +133,7 @@ void test_TC_V1_OPEN_E007(void) {
     
     int fd_sub5 = open("test_limit", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd_sub5);
-    TEST_ASSERT_EQUAL(ENOSPC, errno);
+    TEST_ASSERT_EQUAL(EUSERS, errno);
     
     close(fd_pub);
     close(fd_sub1);
