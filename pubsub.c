@@ -27,6 +27,13 @@
 /***********************OPEN*********************/
 int open(char* p_categorie, int p_options, int p_mode) {
 //TEST SUR LE NOM DE LA CATEGORIE
+    if (p_options != O_CREAT && 
+    p_options != O_RDONLY && 
+    p_options != O_WRONLY) 
+{
+    errno = EINVAL;
+    return -1;
+}
     if (p_categorie == NULL || p_categorie[0] == '\0' || 
         strlen(p_categorie) >= sizeof(((category_t*)0)->name)) {
         errno = EINVAL;
@@ -38,6 +45,12 @@ int open(char* p_categorie, int p_options, int p_mode) {
         p_options != O_RDONLY && 
         p_options != O_WRONLY) 
     {
+        errno = EINVAL;
+        return -1;
+    }
+
+    // Vérification des flags invalides (V1-E6)
+    if ((p_options & O_RDONLY) && (p_options & O_WRONLY)) {
         errno = EINVAL;
         return -1;
     }
@@ -67,6 +80,7 @@ int open(char* p_categorie, int p_options, int p_mode) {
         new_cat->publisher_fd = fd;
         return fd;
     }
+    
     
     //********************
     if (p_options == O_WRONLY) {
