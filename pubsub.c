@@ -1,6 +1,5 @@
 #include "utils.h"
 #include "pubsub.h"
-#include <unistd.h>
 
 int open(char* p_categorie, int p_options, int p_mode) {
 
