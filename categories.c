@@ -3,10 +3,8 @@
 static category_t categories[MAX_CATEGORIES];
 
 category_t* categ_find(const char* name) {
-    // TODO: rechercher la catégorie par son nom
     for (int i = 0; i < MAX_CATEGORIES; i++) {
-        if (categories[i].exists &&
-            strcmp(categories[i].name, name) == 0)
+        if (strcmp(categories[i].name, name) == 0)
         {
             return &categories[i];
         }
@@ -17,11 +15,6 @@ category_t* categ_find(const char* name) {
 
 category_t* categ_create(const char* name, int mode) {
     for (int i = 0; i < MAX_CATEGORIES; i++) {
-
-        if (!categories[i].exists) {
-
-            // Marquer comme existante
-            categories[i].exists = 1;
 
             // Copier le nom
             strncpy(categories[i].name, name, sizeof(categories[i].name));
@@ -40,13 +33,15 @@ category_t* categ_create(const char* name, int mode) {
 
             return &categories[i];
         }
-    }
 
     // Aucune place disponible
     return NULL;
 }
 
 
+
 void categ_reset_read_flags(category_t* cat) {
     // TODO: mettre tous les msg_read[] à 0
 }
+
+

@@ -1,45 +1,45 @@
 #include "utils.h"
 
-static fd_entry_t fd_table[MAX_FD];
+// EMFILE = too many open files
 
-int fd_alloc(category_t* cat, int is_pub, int sub_idx) {
-    // TODO : chercher une case fd_table libre et l'initialiser
-    for (int i = 0; i < MAX_FD; i++) {
+static category_t* fd_table[MAX_FD];
 
-        if (!fd_table[i].used) {
+int fd_alloc(category_t* cat)
+{
 
-            // Marquer comme utilisé
-            fd_table[i].used = 1;
+    for (int fd = 0; fd < MAX_FD; fd++) {
 
-            // Associer la catégorie
-            fd_table[i].cat = cat;
+        if (fd_table[fd] == NULL) {
 
-            // Renseigner role
-            fd_table[i].is_publisher = is_pub;
-            fd_table[i].subscriber_index = sub_idx;   // -1 si publisher
+            /* Associer ce FD à la catégorie */
+            fd_table[fd] = cat;
 
-            return i; // FD = index du tableau
+            return fd;   /* FD = index du tableau */
         }
     }
 
-    // Plus de FDs disponibles
-    errno = EMFILE; // trop de fichiers ouverts
+    /* Plus de FDs disponibles */
     return -1;
-
 }
 
-fd_entry_t* fd_get(int fd) {
-    // TODO : valider fd et retourner son entrée ou NULL
+
+category_t* fd_get_category(int fd)
+{
+    /* FD hors limites */
     if (fd < 0 || fd >= MAX_FD) {
         return NULL;
     }
-    if (!fd_table[fd].used) {
+    /* FD non utilisé */
+    if (fd_table[fd] == NULL) {
         return NULL;
     }
-    return &fd_table[fd];
-
+    /* FD valide → retourne la catégorie associée */
+    return fd_table[fd];
 }
 
+
+
+
 void fd_free(int fd) {
-    // TODO : remettre fd_table[fd].used = 0
+    fd_table[fd] = NULL;
 }
