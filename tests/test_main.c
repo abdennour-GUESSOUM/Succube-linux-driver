@@ -30,6 +30,8 @@ void test_TC_V1_WRITE_E002(void); // MODIFIÉ: Maintenant FD fermé
 void test_TC_V1_WRITE_E003(void); // MODIFIÉ: Maintenant FD négatif
 void test_TC_V1_WRITE_E004(void); // MODIFIÉ: Maintenant FD en lecture
 void test_TC_V1_WRITE_E005(void); // MODIFIÉ: Maintenant Message NULL
+void test_TC_V1_WRITE_E006(void); // AJOUT: Tests robustesse p_size invalides
+void test_TC_V1_WRITE_E007(void);
 
 // Déclarations des tests READ
 void test_TC_V1_READ_001(void);
@@ -120,6 +122,8 @@ int main(void) {
     RUN_TEST(test_TC_V1_WRITE_E003);  // MODIFIÉ: Maintenant FD négatif
     RUN_TEST(test_TC_V1_WRITE_E004);  // MODIFIÉ: Maintenant FD en lecture
     RUN_TEST(test_TC_V1_WRITE_E005);  // MODIFIÉ: Maintenant Message NULL
+    RUN_TEST(test_TC_V1_WRITE_E006);  
+    RUN_TEST(test_TC_V1_WRITE_E007);// AJOUT: Tests robustesse p_size invalides
     
     printf("\n\n╔═══════════════════════════════════════════╗\n");
     printf("║  TESTS READ() - VERSION 1 CORRIGÉE       ║\n");

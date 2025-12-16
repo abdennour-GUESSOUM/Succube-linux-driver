@@ -174,10 +174,37 @@ void test_TC_V1_WRITE_E005(void) {
     // Message NULL
     int fd_pub = open("write_err5", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    
+
     ssize_t n = write(fd_pub, NULL, 10);
     TEST_ASSERT_EQUAL(-1, n);
     TEST_ASSERT_EQUAL(EINVAL, errno);
-    
+
+    close(fd_pub);
+}
+
+void test_TC_V1_WRITE_E006(void) {
+    // Message dépassant 1024 octets
+    int fd_pub = open("write_err6", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+
+    char buffer[1025];
+    memset(buffer, 'A', 1025);
+
+    ssize_t n = write(fd_pub, buffer, 1025);
+    TEST_ASSERT_EQUAL(-1, n);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+
+    close(fd_pub);
+}
+
+void test_TC_V1_WRITE_E007(void) {
+    // Buffer NULL avec taille > 0
+    int fd_pub = open("write_err7", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+
+    ssize_t n = write(fd_pub, NULL, 10);
+    TEST_ASSERT_EQUAL(-1, n);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+
     close(fd_pub);
 }

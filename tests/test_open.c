@@ -37,10 +37,10 @@ void test_TC_V1_OPEN_003(void) {
 }
 
 void test_TC_V1_OPEN_004(void) {
-    // Un processus peut ouvrir plusieurs FDs (1 pub + 4 subs)
+    // Test: UN SEUL processus peut ouvrir plusieurs FDs simultanément
     int fd_pub = open("test_cat4", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    
+
     int fd_sub1 = open("test_cat4", O_RDONLY, 0);
     int fd_sub2 = open("test_cat4", O_RDONLY, 0);
     int fd_sub3 = open("test_cat4", O_RDONLY, 0);
