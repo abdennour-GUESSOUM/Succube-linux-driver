@@ -1,46 +1,115 @@
-CC = gcc
-CFLAGS = -Wall -Wextra -g -I. -IUnity/src
-LDFLAGS = -lpthread -lm
+# ==================================================
+# Compilateur et options
+# ==================================================
+CC      = gcc
+CFLAGS  = -Wall -Wextra -g \
+          -Iinclude \
+          -Itests/unity
 
-# Fichiers sources
-SRC = categories.c fdtable.c pubsub.c
-OBJ = $(SRC:.c=.o)
+LDFLAGS = -lm
 
-# Fichiers de test
-TEST_SRC = tests/test_open.c tests/test_write.c tests/test_sequence.c tests/test_read.c tests/test_close.c tests/test_ioctl.c tests/test_main.c
-TEST_OBJ = $(TEST_SRC:.c=.o)
-UNITY_OBJ = Unity/src/unity.o
+# ==================================================
+# Dossiers
+# ==================================================
+SRC_DIR    = src
+TEST_DIR   = tests
+UNITY_DIR  = tests/unity
+BUILD_DIR  = build
 
-# Exécutables
-MAIN_EXE = exe
-TEST_EXE = test_runner
+# ==================================================
+# Sources de la bibliothèque
+# ==================================================
+LIB_SRC = \
+	$(SRC_DIR)/pubsub.c \
+	$(SRC_DIR)/categories.c \
+	$(SRC_DIR)/fdtable.c
 
+LIB_OBJ = $(LIB_SRC:$(SRC_DIR)/%.c=$(BUILD_DIR)/%.o)
+
+# ==================================================
+# Sources des tests
+# ==================================================
+TEST_SRC = \
+	$(TEST_DIR)/test_open.c \
+	$(TEST_DIR)/test_write.c \
+	$(TEST_DIR)/test_read.c \
+	$(TEST_DIR)/test_sequence.c \
+	$(TEST_DIR)/test_close.c \
+	$(TEST_DIR)/test_ioctl.c \
+	$(TEST_DIR)/test_main.c
+
+TEST_OBJ = $(TEST_SRC:$(TEST_DIR)/%.c=$(BUILD_DIR)/%.o)
+
+# ==================================================
+# Unity
+# ==================================================
+UNITY_OBJ = $(BUILD_DIR)/unity.o
+
+# ==================================================
+# Exécutable de test
+# ==================================================
+TEST_EXE = $(BUILD_DIR)/test_runner
+
+
+# ==================================================
 # Cible par défaut
-all: $(MAIN_EXE)
+# ==================================================
+all: test example
 
-# Construction de l'exécutable principal
-$(MAIN_EXE): main.o $(OBJ)
-	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
-
-# Construction et exécution des tests
+# ==================================================
+# Lancer les tests
+# ==================================================
 test: $(TEST_EXE)
 	./$(TEST_EXE)
 
-# Construction de l'exécutable de test (unifié avec open et write)
-$(TEST_EXE): $(TEST_OBJ) $(OBJ) $(UNITY_OBJ)
+
+# ==================================================
+# Link de l'exécutable de test
+# ==================================================
+$(TEST_EXE): $(LIB_OBJ) $(TEST_OBJ) $(UNITY_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Compilation du framework Unity
-$(UNITY_OBJ): Unity/src/unity.c Unity/src/unity.h
+# ==================================================
+# Compilation des fichiers source
+# ==================================================
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Règle générique pour les fichiers objets
-%.o: %.c
+$(BUILD_DIR)/%.o: $(TEST_DIR)/%.c | $(BUILD_DIR)
 	$(CC) $(CFLAGS) -c $< -o $@
 
+# ==================================================
+# Compilation de Unity
+# ==================================================
+$(UNITY_OBJ): $(UNITY_DIR)/unity.c | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+# ==================================================
+# Exemple utilisateur
+# ==================================================
+EXAMPLE_SRC = example.c
+EXAMPLE_OBJ = $(BUILD_DIR)/example.o
+EXAMPLE_EXE = $(BUILD_DIR)/example
+
+$(EXAMPLE_OBJ): $(EXAMPLE_SRC) | $(BUILD_DIR)
+	$(CC) $(CFLAGS) -c $< -o $@
+
+$(EXAMPLE_EXE): $(EXAMPLE_OBJ) $(LIB_OBJ)
+	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
+
+example: $(EXAMPLE_EXE)
+	./$(EXAMPLE_EXE)
+
+# ==================================================
+# Création du dossier build
+# ==================================================
+$(BUILD_DIR):
+	mkdir -p $(BUILD_DIR)
+
+# ==================================================
 # Nettoyage
+# ==================================================
 clean:
-	rm -f $(MAIN_EXE) $(TEST_EXE)
-	rm -f *.o tests/*.o Unity/src/*.o
+	rm -rf $(BUILD_DIR)
 
 .PHONY: all test clean

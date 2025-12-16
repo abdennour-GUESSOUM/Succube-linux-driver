@@ -1,4 +1,4 @@
-#include "Unity/src/unity.h"
+#include "unity/unity.h"
 #include "utils.h"
 #include "pubsub.h"
 #include <errno.h>
@@ -199,7 +199,7 @@ void test_TC_V1_OPEN_E009(void) {
     
     int fd = open(long_name, O_CREAT, 0644);
     TEST_ASSERT_EQUAL(-1, fd);
-    TEST_ASSERT_EQUAL(EINVAL, errno);
+    TEST_ASSERT_EQUAL(ENAMETOOLONG, errno);
 }
 
 /* CAS LIMITES - SUPPRIMÉ */

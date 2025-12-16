@@ -1,4 +1,4 @@
-#include "Unity/src/unity.h"
+#include "unity/unity.h"
 
 // tests OPEN
 void test_TC_V1_OPEN_001(void);
