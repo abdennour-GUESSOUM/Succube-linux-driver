@@ -15,11 +15,11 @@
 //EBADF = bad file number
 //ENOMSG = no message of desired type
 //EAGAIN = try again
-
+//ENAMETOOLONG = file name too long 
 
 // TODOS :
 // VERIFIER QUE P_MODE N'EST PAS NULL 
-// REVOIR LE TRUC DE MAX DE SORTE QU'IL SOIT DYNAMIQUE S'IL LE FAUT 
+// REVOIR LE TRUC DE MAX DE SORTE QU'IL SOIT DYNAMIQUE S'IL LE FAUT ------------DONE(on en a pas besoin)
 // REVOIR L'EXCLUSION MUTUELLE S'IL LE FAUT EN CAS D'INTERRUPTIONS
 // REVOIR LQUE LA TAILLE DE P_SIZE = STRLENGHT(P_MESSAGE)-----------------------DONE
 // REVOIR LA GESION DU \0----------------------------------DONE
@@ -35,9 +35,12 @@ int open(char* p_categorie, int p_options, int p_mode) {
     errno = EINVAL;
     return -1;
 }
-    if (p_categorie == NULL || p_categorie[0] == '\0' || 
-        strlen(p_categorie) >= sizeof(((category_t*)0)->name)) {
+    if (p_categorie == NULL || p_categorie[0] == '\0') {
         errno = EINVAL;
+        return -1;
+    }
+    if (strlen(p_categorie) >= sizeof(((category_t*)0)->name)){
+        errno = ENAMETOOLONG;
         return -1;
     }
 
@@ -119,7 +122,7 @@ int open(char* p_categorie, int p_options, int p_mode) {
 
         // TEST SUR LE NOMBRE MAX DE SUBSCRIBERS (V1-E3)
         if (cat->subscribers_count >= MAX_SUBSCRIBERS) {
-            errno = EUSERS;  // plus de place
+            errno = EUSERS; 
             return -1;
         }
 
