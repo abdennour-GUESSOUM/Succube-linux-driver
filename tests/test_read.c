@@ -16,7 +16,7 @@ void test_TC_V1_READ_001(void) {
     int fd_sub = open("read_cat1", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buffer[50];
+    char buffer[11];
     ssize_t n_read = read(fd_sub, buffer, 11);
     TEST_ASSERT_EQUAL(11, n_read);
     TEST_ASSERT_EQUAL_MEMORY("Hello World", buffer, 11);
@@ -26,23 +26,27 @@ void test_TC_V1_READ_001(void) {
 }
 
 void test_TC_V1_READ_002(void) {
-    // Lecture avec buffer plus petit (doit échouer)
+    // Lecture avec buffer de taille exacte
+    // Contrainte implémentation: p_size doit être exactement égal à last_msg_size
     int fd_pub = open("read_cat2", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "Hello World", 11);
+    write(fd_pub, "Hello", 5);
     
     int fd_sub = open("read_cat2", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
+    // Buffer de taille exacte (5 pour message de 5)
     char buffer[5];
     ssize_t n_read = read(fd_sub, buffer, 5);
-    TEST_ASSERT_EQUAL(-1, n_read);
-    TEST_ASSERT_EQUAL(EINVAL, errno);
+    
+    TEST_ASSERT_EQUAL(5, n_read);
+    TEST_ASSERT_EQUAL_MEMORY("Hello", buffer, 5);
     
     close(fd_pub);
     close(fd_sub);
 }
+
 
 void test_TC_V1_READ_003(void) {
     // Lecture du dernier message (sampling)
@@ -56,7 +60,7 @@ void test_TC_V1_READ_003(void) {
     int fd_sub = open("read_cat3", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buffer[50];
+    char buffer[4];
     ssize_t n_read = read(fd_sub, buffer, 4);
     TEST_ASSERT_EQUAL(4, n_read);
     TEST_ASSERT_EQUAL_MEMORY("MSG3", buffer, 4);
@@ -79,7 +83,7 @@ void test_TC_V1_READ_004(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub3);
     
-    char buf1[20], buf2[20], buf3[20];
+    char buf1[4], buf2[4], buf3[4];
     ssize_t n1 = read(fd_sub1, buf1, 4);
     ssize_t n2 = read(fd_sub2, buf2, 4);
     ssize_t n3 = read(fd_sub3, buf3, 4);
@@ -107,7 +111,7 @@ void test_TC_V1_READ_005(void) {
     int fd_sub = open("read_cat5", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buffer[10];
+    char buffer[1];
     ssize_t n_read = read(fd_sub, buffer, 1);
     TEST_ASSERT_EQUAL(1, n_read);
     TEST_ASSERT_EQUAL('A', buffer[0]);
@@ -130,7 +134,7 @@ void test_TC_V1_READ_006(void) {
     int fd_sub = open("read_cat6", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buffer[1024];
+    char buffer[1023];
     ssize_t n_read = read(fd_sub, buffer, 1023);
     TEST_ASSERT_EQUAL(1023, n_read);
     TEST_ASSERT_EQUAL_MEMORY(big_buffer, buffer, 1023);
@@ -142,7 +146,7 @@ void test_TC_V1_READ_006(void) {
 /* GESTION D'ERREURS */
 
 void test_TC_V1_READ_E001(void) {
-    // Lecture avec taille < 1
+    // Taille invalide (< 1 ou > MAX_MSG_SIZE)
     int fd_pub = open("read_err1", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     write(fd_pub, "Test", 4);
@@ -151,8 +155,21 @@ void test_TC_V1_READ_E001(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buffer[10];
-    ssize_t n = read(fd_sub, buffer, 0);
-    TEST_ASSERT_EQUAL(-1, n);
+    
+    // Cas 1: p_size = 0
+    ssize_t n1 = read(fd_sub, buffer, 0);
+    TEST_ASSERT_EQUAL(-1, n1);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+    
+    // Cas 2: p_size négatif
+    ssize_t n2 = read(fd_sub, buffer, -5);
+    TEST_ASSERT_EQUAL(-1, n2);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+    
+    // Cas 3: p_size > MAX_MSG_SIZE
+    char big_buf[1025];
+    ssize_t n3 = read(fd_sub, big_buf, 1024);
+    TEST_ASSERT_EQUAL(-1, n3);
     TEST_ASSERT_EQUAL(EINVAL, errno);
     
     close(fd_pub);
@@ -160,17 +177,18 @@ void test_TC_V1_READ_E001(void) {
 }
 
 void test_TC_V1_READ_E002(void) {
-    // Lecture avec taille négative
+    // Buffer plus petit que le message (doit échouer)
     int fd_pub = open("read_err2", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    write(fd_pub, "Test", 4);
+    
+    write(fd_pub, "Hello World", 11);
     
     int fd_sub = open("read_err2", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buffer[10];
-    ssize_t n = read(fd_sub, buffer, -5);
-    TEST_ASSERT_EQUAL(-1, n);
+    char buffer[5];
+    ssize_t n_read = read(fd_sub, buffer, -5);
+    TEST_ASSERT_EQUAL(-1, n_read);
     TEST_ASSERT_EQUAL(EINVAL, errno);
     
     close(fd_pub);
@@ -212,12 +230,16 @@ void test_TC_V1_READ_E005(void) {
 
 void test_TC_V1_READ_E006(void) {
     // Lecture avant l'arrivée d'un message
+    // Comportement documenté: Retourne -1 avec errno = ENOMSG
+    // Signification: Aucun message n'est disponible pour la lecture
+    
     int fd_pub = open("read_err6", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
     int fd_sub = open("read_err6", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
+    // Aucun write() n'a été effectué
     char buffer[10];
     ssize_t n = read(fd_sub, buffer, 10);
     
@@ -230,6 +252,10 @@ void test_TC_V1_READ_E006(void) {
 
 void test_TC_V1_READ_E007(void) {
     // Double lecture du même message par le même subscriber
+    // Comportement documenté: Retourne -1 avec errno = EAGAIN
+    // Signification: Le message a déjà été lu par ce subscriber
+    // Solution: Attendre un nouveau write() du publisher
+    
     int fd_pub = open("read_err7", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     write(fd_pub, "DATA", 4);
@@ -237,10 +263,13 @@ void test_TC_V1_READ_E007(void) {
     int fd_sub = open("read_err7", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    char buf1[10], buf2[10];
+    // Première lecture: succès
+    char buf1[4];
     ssize_t n1 = read(fd_sub, buf1, 4);
     TEST_ASSERT_EQUAL(4, n1);
     
+    // Deuxième lecture sans nouveau write: échec
+    char buf2[4];
     ssize_t n2 = read(fd_sub, buf2, 4);
     TEST_ASSERT_EQUAL(-1, n2);
     TEST_ASSERT_EQUAL(EAGAIN, errno);

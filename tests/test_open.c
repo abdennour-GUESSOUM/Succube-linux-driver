@@ -7,12 +7,14 @@
 /* CAS NOMINAUX */
 
 void test_TC_V1_OPEN_001(void) {
+    // Création d'une nouvelle catégorie
     int fd = open("test_cat1", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     close(fd);
 }
 
 void test_TC_V1_OPEN_002(void) {
+    // Ouverture subscriber après création catégorie
     int fd_pub = open("test_cat2", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -24,6 +26,7 @@ void test_TC_V1_OPEN_002(void) {
 }
 
 void test_TC_V1_OPEN_003(void) {
+    // Ouverture publisher après création catégorie
     int fd_create = open("test_cat3", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
     close(fd_create);
@@ -34,9 +37,10 @@ void test_TC_V1_OPEN_003(void) {
 }
 
 void test_TC_V1_OPEN_004(void) {
+    // Test: UN SEUL processus peut ouvrir plusieurs FDs simultanément
     int fd_pub = open("test_cat4", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    
+
     int fd_sub1 = open("test_cat4", O_RDONLY, 0);
     int fd_sub2 = open("test_cat4", O_RDONLY, 0);
     int fd_sub3 = open("test_cat4", O_RDONLY, 0);
@@ -55,6 +59,7 @@ void test_TC_V1_OPEN_004(void) {
 }
 
 void test_TC_V1_OPEN_005(void) {
+    // Création de plusieurs catégories distinctes
     int fd1 = open("cat_A", O_CREAT, 0644);
     int fd2 = open("cat_B", O_CREAT, 0644);
     int fd3 = open("cat_C", O_CREAT, 0644);
@@ -68,9 +73,23 @@ void test_TC_V1_OPEN_005(void) {
     close(fd3);
 }
 
+void test_TC_V1_OPEN_006(void) {
+    // Test unicité du publisher par catégorie
+    int fd_pub1 = open("unique_pub", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
+    
+    // Tenter d'ouvrir un second publisher sur la même catégorie
+    int fd_pub2 = open("unique_pub", O_WRONLY, 0);
+    TEST_ASSERT_EQUAL(-1, fd_pub2);
+    TEST_ASSERT_EQUAL(EBUSY, errno);
+    
+    close(fd_pub1);
+}
+
 /* GESTION D'ERREURS */
 
 void test_TC_V1_OPEN_E001(void) {
+    // Tentative de recréation d'une catégorie existante
     int fd1 = open("test_dup", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd1);
     
@@ -82,18 +101,21 @@ void test_TC_V1_OPEN_E001(void) {
 }
 
 void test_TC_V1_OPEN_E002(void) {
+    // Ouverture subscriber sur catégorie inexistante
     int fd = open("inexistante_read", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(ENOENT, errno);
 }
 
 void test_TC_V1_OPEN_E003(void) {
+    // Ouverture publisher sur catégorie inexistante
     int fd = open("inexistante_write", O_WRONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(ENOENT, errno);
 }
 
 void test_TC_V1_OPEN_E004(void) {
+    // Tentative d'ouverture avec flag O_RDWR (non supporté)
     int fd_create = open("test_rdwr", O_CREAT, 0644);
     close(fd_create);
     
@@ -103,6 +125,7 @@ void test_TC_V1_OPEN_E004(void) {
 }
 
 void test_TC_V1_OPEN_E005(void) {
+    // Tentative d'ouverture avec flag non supporté (O_APPEND)
     int fd_create = open("test_append", O_CREAT, 0644);
     close(fd_create);
     
@@ -110,17 +133,33 @@ void test_TC_V1_OPEN_E005(void) {
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(EINVAL, errno);
 }
-
 void test_TC_V1_OPEN_E006(void) {
-    int fd_create = open("test_combo", O_CREAT, 0644);
-    close(fd_create);
-    
-    int fd = open("test_combo", O_RDONLY | O_WRONLY, 0);
+    int fd;
+
+    // Test 1: O_CREAT | O_RDONLY - invalide
+    fd = open("test_creat_rdonly", O_CREAT | O_RDONLY, 0644);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(EINVAL, errno);
+
+    // Test 2: O_CREAT | O_WRONLY - invalide
+    fd = open("test_creat_wronly", O_CREAT | O_WRONLY, 0644);
+    TEST_ASSERT_EQUAL(-1, fd);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+
+    // Test 3: O_RDONLY | O_WRONLY - invalide
+    fd = open("test_rdonly_wronly", O_RDONLY | O_WRONLY, 0);
+    TEST_ASSERT_EQUAL(-1, fd);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+
+    // Test 4: O_CREAT | O_RDONLY | O_WRONLY - invalide (3 flags)
+    fd = open("test_3flags", O_CREAT | O_RDONLY | O_WRONLY, 0644);
+    TEST_ASSERT_EQUAL(-1, fd);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+
 }
 
 void test_TC_V1_OPEN_E007(void) {
+    // Dépassement de la limite de subscribers (MAX_SUBSCRIBERS = 4)
     int fd_pub = open("test_limit", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -131,6 +170,7 @@ void test_TC_V1_OPEN_E007(void) {
     
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     
+    // Le 5ème subscriber doit échouer
     int fd_sub5 = open("test_limit", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd_sub5);
     TEST_ASSERT_EQUAL(EUSERS, errno);
@@ -145,45 +185,23 @@ void test_TC_V1_OPEN_E007(void) {
 /* ROBUSTESSE */
 
 void test_TC_V1_OPEN_E008(void) {
+    // Nom de catégorie NULL
     int fd = open(NULL, O_CREAT, 0644);
     TEST_ASSERT_EQUAL(-1, fd);
-    TEST_ASSERT_TRUE(errno == EFAULT || errno == EINVAL);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
 }
 
 void test_TC_V1_OPEN_E009(void) {
-    char long_name[5000];
-    memset(long_name, 'A', 4999);
-    long_name[4999] = '\0';
+    // Nom de catégorie trop long (> 64 caractères)
+    char long_name[66];
+    memset(long_name, 'A', 65);
+    long_name[65] = '\0';
     
     int fd = open(long_name, O_CREAT, 0644);
     TEST_ASSERT_EQUAL(-1, fd);
+    TEST_ASSERT_EQUAL(EINVAL, errno);
 }
 
-/* CAS LIMITES */
-
-void test_TC_V1_OPEN_E010(void) {
-    int fd_pub = open("test_exact", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    
-    int fd_sub1 = open("test_exact", O_RDONLY, 0);
-    int fd_sub2 = open("test_exact", O_RDONLY, 0);
-    int fd_sub3 = open("test_exact", O_RDONLY, 0);
-    int fd_sub4 = open("test_exact", O_RDONLY, 0);
-    
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
-    
-    int fd_sub5 = open("test_exact", O_RDONLY, 0);
-    TEST_ASSERT_EQUAL(-1, fd_sub5);
-    
-    int ret = close(fd_sub1);
-    TEST_ASSERT_EQUAL(0, ret);
-    
-    int fd_sub6 = open("test_exact", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub6);
-    
-    close(fd_pub);
-    close(fd_sub2);
-    close(fd_sub3);
-    close(fd_sub4);
-    close(fd_sub6);
-}
+/* CAS LIMITES - SUPPRIMÉ */
+// TC-V1-OPEN-E010 est redondant avec les tests de close
+// et sera testé dans test_TC_V1_CLOSE_003

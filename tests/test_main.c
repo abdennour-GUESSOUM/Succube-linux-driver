@@ -1,11 +1,12 @@
 #include "Unity/src/unity.h"
 
-// Déclarations des tests OPEN
+// tests OPEN
 void test_TC_V1_OPEN_001(void);
 void test_TC_V1_OPEN_002(void);
 void test_TC_V1_OPEN_003(void);
 void test_TC_V1_OPEN_004(void);
 void test_TC_V1_OPEN_005(void);
+void test_TC_V1_OPEN_006(void);
 void test_TC_V1_OPEN_E001(void);
 void test_TC_V1_OPEN_E002(void);
 void test_TC_V1_OPEN_E003(void);
@@ -15,14 +16,14 @@ void test_TC_V1_OPEN_E006(void);
 void test_TC_V1_OPEN_E007(void);
 void test_TC_V1_OPEN_E008(void);
 void test_TC_V1_OPEN_E009(void);
-void test_TC_V1_OPEN_E010(void);
 
-// Déclarations des tests WRITE
+// tests WRITE
 void test_TC_V1_WRITE_001(void);
 void test_TC_V1_WRITE_002(void);
 void test_TC_V1_WRITE_003(void);
 void test_TC_V1_WRITE_004(void);
 void test_TC_V1_WRITE_005(void);
+void test_TC_V1_WRITE_006(void);
 void test_TC_V1_WRITE_E001(void);
 void test_TC_V1_WRITE_E002(void);
 void test_TC_V1_WRITE_E003(void);
@@ -31,7 +32,7 @@ void test_TC_V1_WRITE_E005(void);
 void test_TC_V1_WRITE_E006(void);
 void test_TC_V1_WRITE_E007(void);
 
-// Déclarations des tests READ
+// tests READ
 void test_TC_V1_READ_001(void);
 void test_TC_V1_READ_002(void);
 void test_TC_V1_READ_003(void);
@@ -47,7 +48,7 @@ void test_TC_V1_READ_E006(void);
 void test_TC_V1_READ_E007(void);
 void test_TC_V1_READ_E008(void);
 
-// Déclarations des tests CLOSE
+// tests CLOSE
 void test_TC_V1_CLOSE_001(void);
 void test_TC_V1_CLOSE_002(void);
 void test_TC_V1_CLOSE_003(void);
@@ -56,12 +57,10 @@ void test_TC_V1_CLOSE_E001(void);
 void test_TC_V1_CLOSE_E002(void);
 void test_TC_V1_CLOSE_E003(void);
 
-// Déclarations des tests IOCTL
+// tests IOCTL
 void test_TC_V1_IOCTL_001(void);
 
-
-// declaration des sequence
-
+// tests SÉQUENCES
 void test_TC_V1_SEQ_001(void);
 void test_TC_V1_SEQ_002(void);
 void test_TC_V1_SEQ_003(void);
@@ -75,10 +74,9 @@ void test_TC_V1_SEQ_008(void);
 int main(void) {
     UNITY_BEGIN();
     
-    printf("\n╔═══════════════════════════════════════════╗\n");
-    printf("║  TESTS OPEN() - VERSION 1                 ║\n");
-    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
-    printf("╚═══════════════════════════════════════════╝\n");
+    printf("\n╔═══════════════════════════════╗\n");
+    printf("║  TESTS OPEN() - VERSION 1     ║\n");
+    printf("╚═══════════════════════════════╝\n");
     
     printf("\n===== CAS NOMINAUX =====\n");
     RUN_TEST(test_TC_V1_OPEN_001);
@@ -86,6 +84,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_OPEN_003);
     RUN_TEST(test_TC_V1_OPEN_004);
     RUN_TEST(test_TC_V1_OPEN_005);
+    RUN_TEST(test_TC_V1_OPEN_006);
     
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_OPEN_E001);
@@ -99,14 +98,10 @@ int main(void) {
     printf("\n===== ROBUSTESSE =====\n");
     RUN_TEST(test_TC_V1_OPEN_E008);
     RUN_TEST(test_TC_V1_OPEN_E009);
-    
-    printf("\n===== CAS LIMITES =====\n");
-    RUN_TEST(test_TC_V1_OPEN_E010);
-    
-    printf("\n\n╔═══════════════════════════════════════════╗\n");
-    printf("║  TESTS WRITE() - VERSION 1                ║\n");
-    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
-    printf("╚═══════════════════════════════════════════╝\n");
+
+    printf("\n╔═══════════════════════════════╗\n");
+    printf("║  TESTS WRITE() - VERSION 1    ║\n");
+    printf("╚═══════════════════════════════╝\n");
     
     printf("\n===== CAS NOMINAUX =====\n");
     RUN_TEST(test_TC_V1_WRITE_001);
@@ -114,6 +109,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_WRITE_003);
     RUN_TEST(test_TC_V1_WRITE_004);
     RUN_TEST(test_TC_V1_WRITE_005);
+    RUN_TEST(test_TC_V1_WRITE_006);
     
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_WRITE_E001);
@@ -122,13 +118,11 @@ int main(void) {
     RUN_TEST(test_TC_V1_WRITE_E004);
     RUN_TEST(test_TC_V1_WRITE_E005);
     RUN_TEST(test_TC_V1_WRITE_E006);
-    
-    printf("\n===== ROBUSTESSE =====\n");
     RUN_TEST(test_TC_V1_WRITE_E007);
-    printf("\n\n╔═══════════════════════════════════════════╗\n");
-    printf("║  TESTS READ() - VERSION 1                 ║\n");
-    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
-    printf("╚═══════════════════════════════════════════╝\n");
+
+    printf("\n╔═══════════════════════════════╗\n");
+    printf("║  TESTS READ() - VERSION 1     ║\n");
+    printf("╚═══════════════════════════════╝\n");
 
     printf("\n===== CAS NOMINAUX =====\n");
     RUN_TEST(test_TC_V1_READ_001);
@@ -139,7 +133,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_READ_006);
 
     printf("\n===== GESTION D'ERREURS =====\n");
-    RUN_TEST(test_TC_V1_READ_E001);
+    RUN_TEST(test_TC_V1_READ_E001); 
     RUN_TEST(test_TC_V1_READ_E002);
     RUN_TEST(test_TC_V1_READ_E003);
     RUN_TEST(test_TC_V1_READ_E004);
@@ -150,10 +144,9 @@ int main(void) {
     printf("\n===== ROBUSTESSE =====\n");
     RUN_TEST(test_TC_V1_READ_E008);
 
-    printf("\n\n╔═══════════════════════════════════════════╗\n");
-    printf("║  TESTS CLOSE() - VERSION 1                ║\n");
-    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
-    printf("╚═══════════════════════════════════════════╝\n");
+    printf("\n╔═══════════════════════════════╗\n");
+    printf("║  TESTS CLOSE() - VERSION 1    ║\n");
+    printf("╚═══════════════════════════════╝\n");
 
     printf("\n===== CAS NOMINAUX =====\n");
     RUN_TEST(test_TC_V1_CLOSE_001);
@@ -166,18 +159,16 @@ int main(void) {
     RUN_TEST(test_TC_V1_CLOSE_E002);
     RUN_TEST(test_TC_V1_CLOSE_E003);
 
-    printf("\n\n╔═══════════════════════════════════════════╗\n");
-    printf("║  TESTS IOCTL() - VERSION 1                ║\n");
-    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
-    printf("╚═══════════════════════════════════════════╝\n");
+    printf("\n╔═══════════════════════════════╗\n");
+    printf("║  TESTS IOCTL() - VERSION 1    ║\n");
+    printf("╚═══════════════════════════════╝\n");
 
     printf("\n===== CAS NOMINAL (Non supporté en V1) =====\n");
     RUN_TEST(test_TC_V1_IOCTL_001);
 
-    printf("\n\n╔═══════════════════════════════════════════╗\n");
-    printf("║  TESTS SÉQUENCES - VERSION 1              ║\n");
-    printf("║  Basé sur Plan_de_Test_Complet.xlsx       ║\n");
-    printf("╚═══════════════════════════════════════════╝\n");
+    printf("\n╔═══════════════════════════════╗\n");
+    printf("║  TESTS SÉQUENCES - VERSION 1  ║\n");
+    printf("╚═══════════════════════════════╝\n");
 
     printf("\n===== SÉQUENCES COMPLÈTES =====\n");
     RUN_TEST(test_TC_V1_SEQ_001);
@@ -189,7 +180,5 @@ int main(void) {
     RUN_TEST(test_TC_V1_SEQ_007);
     RUN_TEST(test_TC_V1_SEQ_008);
 
-
-    
     return UNITY_END();
 }

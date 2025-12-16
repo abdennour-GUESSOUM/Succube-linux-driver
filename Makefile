@@ -2,43 +2,43 @@ CC = gcc
 CFLAGS = -Wall -Wextra -g -I. -IUnity/src
 LDFLAGS = -lpthread -lm
 
-# Source files
+# Fichiers sources
 SRC = categories.c fdtable.c pubsub.c
 OBJ = $(SRC:.c=.o)
 
-# Test files
+# Fichiers de test
 TEST_SRC = tests/test_open.c tests/test_write.c tests/test_sequence.c tests/test_read.c tests/test_close.c tests/test_ioctl.c tests/test_main.c
 TEST_OBJ = $(TEST_SRC:.c=.o)
 UNITY_OBJ = Unity/src/unity.o
 
-# Executables
+# Exécutables
 MAIN_EXE = exe
 TEST_EXE = test_runner
 
-# Default target
+# Cible par défaut
 all: $(MAIN_EXE)
 
-# Build main executable
+# Construction de l'exécutable principal
 $(MAIN_EXE): main.o $(OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Build and run tests
+# Construction et exécution des tests
 test: $(TEST_EXE)
 	./$(TEST_EXE)
 
-# Build test executable (unifié avec open et write)
+# Construction de l'exécutable de test (unifié avec open et write)
 $(TEST_EXE): $(TEST_OBJ) $(OBJ) $(UNITY_OBJ)
 	$(CC) $(CFLAGS) -o $@ $^ $(LDFLAGS)
 
-# Compile Unity framework
+# Compilation du framework Unity
 $(UNITY_OBJ): Unity/src/unity.c Unity/src/unity.h
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Generic rule for object files
+# Règle générique pour les fichiers objets
 %.o: %.c
 	$(CC) $(CFLAGS) -c $< -o $@
 
-# Clean
+# Nettoyage
 clean:
 	rm -f $(MAIN_EXE) $(TEST_EXE)
 	rm -f *.o tests/*.o Unity/src/*.o

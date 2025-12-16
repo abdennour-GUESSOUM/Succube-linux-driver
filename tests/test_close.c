@@ -7,12 +7,28 @@
 /* CAS NOMINAUX */
 
 void test_TC_V1_CLOSE_001(void) {
-    // Fermeture normale d'un fd publisher
-    int fd_pub = open("close_cat1", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    // Fermeture normale d'un publisher + test libération pour nouveau publisher
+    // Test étendu: Vérifie qu'après fermeture du publisher,
+    // un nouveau publisher peut accéder à la catégorie
     
-    int ret = close(fd_pub);
+    // Phase 1: Créer catégorie avec premier publisher
+    int fd_pub1 = open("close_cat1", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
+    
+    // Phase 2: Tenter second publisher (doit échouer - EBUSY)
+    int fd_pub2 = open("close_cat1", O_WRONLY, 0);
+    TEST_ASSERT_EQUAL(-1, fd_pub2);
+    TEST_ASSERT_EQUAL(EBUSY, errno);
+    
+    // Phase 3: Fermer premier publisher
+    int ret = close(fd_pub1);
     TEST_ASSERT_EQUAL(0, ret);
+    
+    // Phase 4: Maintenant le second publisher peut s'ouvrir
+    fd_pub2 = open("close_cat1", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub2);
+    
+    close(fd_pub2);
 }
 
 void test_TC_V1_CLOSE_002(void) {
@@ -29,12 +45,11 @@ void test_TC_V1_CLOSE_002(void) {
 }
 
 void test_TC_V1_CLOSE_003(void) {
-    // Vérification de la libération de place après close
+    // Vérification de la libération de place après close d'un subscriber
     int fd_pub = open("close_cat3", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    close(fd_pub);
     
-    // Ouvrir 4 subscribers (limite)
+    // Ouvrir 4 subscribers (limite MAX_SUBSCRIBERS)
     int fd_sub1 = open("close_cat3", O_RDONLY, 0);
     int fd_sub2 = open("close_cat3", O_RDONLY, 0);
     int fd_sub3 = open("close_cat3", O_RDONLY, 0);
@@ -44,7 +59,7 @@ void test_TC_V1_CLOSE_003(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub3);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub4);
     
-    // Tenter 5ème subscriber - doit échouer
+    // Tenter 5ème subscriber - doit échouer (EUSERS)
     int fd_sub5 = open("close_cat3", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd_sub5);
     TEST_ASSERT_EQUAL(EUSERS, errno);
@@ -57,6 +72,7 @@ void test_TC_V1_CLOSE_003(void) {
     fd_sub5 = open("close_cat3", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub5);
     
+    close(fd_pub);
     close(fd_sub2);
     close(fd_sub3);
     close(fd_sub4);
