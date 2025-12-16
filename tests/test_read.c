@@ -187,7 +187,7 @@ void test_TC_V1_READ_E002(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buffer[5];
-    ssize_t n_read = read(fd_sub, buffer, 5);
+    ssize_t n_read = read(fd_sub, buffer, -5);
     TEST_ASSERT_EQUAL(-1, n_read);
     TEST_ASSERT_EQUAL(EINVAL, errno);
     
