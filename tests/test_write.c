@@ -119,6 +119,7 @@ void test_TC_V1_WRITE_006(void) {
 }
 
 /* GESTION D'ERREURS */
+
 void test_TC_V1_WRITE_E001(void) {
     // Taille invalide (< 1 ou négatif)
     int fd_pub = open("write_err1", O_CREAT, 0644);
