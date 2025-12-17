@@ -7,6 +7,18 @@
 #include <linux/uaccess.h>
 #include <linux/fcntl.h>
 #include <linux/errno.h>
+#include <linux/mutex.h>
+#include <linux/ioctl.h>
+#include <linux/slab.h>
+
+#define PS_IOCTL_MAGIC  'p'
+
+#define PS_MSGSIZE      _IOW(PS_IOCTL_MAGIC, 1, int)
+#define PS_NPUBLISHER   _IOW(PS_IOCTL_MAGIC, 2, int)
+#define PS_NSUBSCRIBER  _IOW(PS_IOCTL_MAGIC, 3, int)
+
+
+
 
 #define DRIVER_NAME "succube"
 #define CLASS_NAME  "succube"
@@ -16,7 +28,9 @@
 #define MAX_MSG_SIZE 1024
 
 //TODO 
-//Gerer les pmods
+//Gerer les pmods 
+//Verifier le cas de O_WRONLY | O_RDONLY
+//containerof----------------DONE
 
 /* =======================
  * Structure catégorie (canal)
@@ -28,58 +42,45 @@ typedef enum {
     CAT_ACTIVE = 2
 } cat_state_t;
 
-
 struct ps_category {
     int minor;
     cat_state_t state;
 
-    char last_msg[MAX_MSG_SIZE];
-    int last_msg_size;
+    /* Paramètres V2 */
+    size_t max_msg_size;      /* défaut 1024 */
+    int max_publishers;       /* défaut 10 */
+    int max_subscribers;      /* défaut 10 */
 
-    //size_t max_msg_size;      /* défaut 1024 */
-    //int max_publishers;       /* défaut 10 */
-    //int max_subscribers;      /* défaut 10 */
+    /* Message */
+    char *last_msg;           /* alloué selon max_msg_size */
+    size_t last_msg_size;
 
-    struct file * publisher_fd;                   // -1 si aucun publisher
+    /* Publishers/Subscribers */
+    int publishers_count;
+    struct file **publishers;       /* tableau [max_publishers] */
     int subscribers_count;
-    struct file * subscribers_fd[MAX_SUBSCRIBERS];
-    int msg_read[MAX_SUBSCRIBERS];      // 0 = pas lu, 1 = lu
+    struct file **subscribers;      /* tableau [max_subscribers] */
+    int *msg_read;    /* tableau [max_subscribers] */ 
 
-    int mode;                           // permissions
     struct mutex lock;
+};
 
+
+struct ps_device {
+    struct cdev cdev;                     /* lien VFS */
+    struct ps_category categories[MAX_CATEGORIES];
 };
 
 
 /* =======================
  * Variables globales driver
  * ======================= */
+static struct ps_device ps_dev;
+
 
 static dev_t dev_number;
-static struct cdev ps_cdev;
 static struct class *ps_class;
 
-/* Tableau des catégories (index = minor) */
-static struct ps_category categories[MAX_CATEGORIES];
-
-
-void categ_create(struct ps_category *cat, int mode)
-{
-    cat->state = CAT_ACTIVE;
-    cat->last_msg_size = 0;
-    cat->publisher_fd = NULL;
-    cat->subscribers_count = 0;
-    cat->mode = mode;
-
-    for (int j = 0; j < MAX_SUBSCRIBERS; j++) {
-        cat->subscribers_fd[j] = NULL;
-        cat->msg_read[j] = 0;
-    }
-}
-
-struct ps_category * categ_find(int minor) {
-    return &categories[minor];   
-}
 
 
 /* =======================
@@ -87,99 +88,543 @@ struct ps_category * categ_find(int minor) {
  * ======================= */
 static int ps_open(struct inode *inode, struct file *filp)
 {
+    struct ps_device * pdev;
+    struct ps_category *cat; 
+    int i,accmode;
+    int minor;
     
-    // Test sur les parametres
-    int accmode = filp->f_flags & O_ACCMODE;
+    accmode = filp->f_flags & O_ACCMODE;
+    
+    pr_info("succube: ps_open called (flags=0x%x)\n", filp->f_flags);
+
+    /* Test sur les paramètres */
     if (accmode != O_RDONLY &&
         accmode != O_WRONLY &&
         !(filp->f_flags & O_CREAT)) {
+        pr_err("succube: invalid access mode\n");
         return -EINVAL;
     }
 
-
     /* TEST du mineur */
-    int minor = iminor(inode);
-    if (minor < 0 || minor >= MAX_CATEGORIES) {
-        return -ENODEV;
+    minor = iminor(inode);
+    pr_info("succube: opening minor %d\n", minor);
 
+    if (minor < 0 || minor >= MAX_CATEGORIES) {
+        pr_err("succube: invalid minor %d\n", minor);
+        return -ENODEV;
     }
 
-    struct ps_category* cat = categ_find(minor);
+    /* Retrouver la catégorie */
+    pdev = container_of(inode->i_cdev, struct ps_device, cdev);
+    cat = &pdev->categories[minor];
 
     mutex_lock(&cat->lock);
+
     /* Gestion O_CREAT (initialisation logique) */
     if (filp->f_flags & O_CREAT) {
 
+        pr_info("succube[%d]: O_CREAT requested\n", minor);
+
         if (cat->state != CAT_UNUSED) {
+            pr_err("succube[%d]: category already exists\n", minor);
             mutex_unlock(&cat->lock);
             return -EEXIST;
         }
-
-
-        // TEST SUR LA CREATION D'UNE CATEGORIE (V1-E7)
+        //--------------CREATION DE LA CATEGORIE
+        cat->max_msg_size     = 1024;
+        cat->max_publishers   = 10;
+        cat->max_subscribers  = 10;
         
-        categ_create(cat, filp->f_mode);
+        //cat->last_msg_size = 0;
+        cat->last_msg = kmalloc(cat->max_msg_size, GFP_KERNEL);
+        cat->publishers = kmalloc(sizeof(struct file *) * cat->max_publishers, GFP_KERNEL);
+        cat->subscribers = kmalloc(sizeof(struct file *) * cat->max_subscribers, GFP_KERNEL);
+        cat->msg_read = kmalloc(sizeof(int) * cat->max_subscribers, GFP_KERNEL);
         
-        filp->private_data = cat;  
-        cat->publisher_fd = filp;   
-        
-        mutex_unlock(&cat->lock);
-        return 0; //REVOIR
-    
-    }
-    if (accmode == O_WRONLY){
-        // TEST SI LA CATEGORIE EXISTE (V1-E5)
-        
-        if (cat->state == CAT_UNUSED) {
+        if (! cat->last_msg || !cat->publishers || !cat->subscribers || !cat->msg_read){
+            kfree(cat->last_msg);
+            kfree(cat->publishers);
+            kfree(cat->subscribers);
+            kfree(cat->msg_read);
+            
+            cat->last_msg = NULL;
+            cat->publishers = NULL;
+            cat->subscribers = NULL;
+            cat->msg_read = NULL;
+            cat->state = CAT_UNUSED;
+            
             mutex_unlock(&cat->lock);
-            return -ENOENT;
+            return -ENOMEM;
         }
         
-        // TEST SI UN PUBLISHER EST UNIQUE POUR LA CATETGORIE (SUPPLEMENTAIRE)
-        if (cat->publisher_fd != NULL) {  
-            mutex_unlock(&cat->lock);  
-            return -EBUSY;
-        }
+        cat->publishers[0] = filp;
         
-        // TEST SUR ALLOCATION ET LE RETOUR DE FD (V1-E1)
-        filp->private_data = cat;  
-        cat->publisher_fd = filp;   
+        for (i = 1; i < cat->max_publishers; i++)
+        cat->publishers[i] = NULL;
 
+        for (i = 0; i < cat->max_subscribers; i++) {
+            cat->subscribers[i] = NULL;
+            cat->msg_read[i] = 0;
+        }
+        
+        cat->publishers_count  = 1;
+        cat->subscribers_count = 0;
+        cat->last_msg_size     = 0;
+        cat->state             = CAT_CONFIGURING;
+        
+        //--------------        
+        filp->private_data = cat;
+        
+        pr_info("succube[%d]: category created, publisher registered\n", minor);
+        
         mutex_unlock(&cat->lock);
         return 0;
-
     }
-    if (accmode == O_RDONLY) {
+    
+    /* Publisher */
+    if (accmode == O_WRONLY) {
 
-        // TEST SI LA CATEGORIE EXISTE (V1-E5)
-        
+        pr_info("succube[%d]: open as publisher\n", minor);
+
         if (cat->state == CAT_UNUSED) {
+            pr_err("succube[%d]: category does not exist\n", minor);
             mutex_unlock(&cat->lock);
             return -ENOENT;
         }
-        
-        // TEST SUR LE NOMBRE MAX DE SUBSCRIBERS (V1-E3)
-        if (cat->subscribers_count >= MAX_SUBSCRIBERS) {
+
+        if (cat->publishers_count >= cat->max_publishers) {
             mutex_unlock(&cat->lock);
             return -EUSERS;
         }
+
+        filp->private_data = cat;
         
-        // TEST SUR ALLOCATION ET LE RETOUR DE FD (V1-E2)
-        filp->private_data = cat;  
-        for (int i =0; i< MAX_SUBSCRIBERS; i++){
-            if(cat->subscribers_fd[i]== NULL){
-                cat->subscribers_fd[i] = filp;
+        /* Enregistrer le publisher */
+        for (i = 0; i < cat->max_publishers; i++) {
+            if (cat->publishers[i] == NULL) {
+                cat->publishers[i] = filp;
+                cat->publishers_count++;
                 break;
             }
         }
-        cat->subscribers_count++;
+
+                /* Passage en état actif */
+        if (cat->state == CAT_CONFIGURING)
+            cat->state = CAT_ACTIVE;
+
+        
+        pr_info("succube[%d]: publisher registered\n", minor);
 
         mutex_unlock(&cat->lock);
         return 0;
     }
+
+    /* Subscriber */
+    if (accmode == O_RDONLY) {
+
+        pr_info("succube[%d]: open as subscriber\n", minor);
+
+        if (cat->state == CAT_UNUSED) {
+            pr_err("succube[%d]: category does not exist\n", minor);
+            mutex_unlock(&cat->lock);
+            return -ENOENT;
+        }
+
+        if (cat->subscribers_count >= cat->max_subscribers) {
+            mutex_unlock(&cat->lock);
+            return -EUSERS;
+        }
+
+        /* Enregistrer le subscriber */
+        for (i = 0; i < cat->max_subscribers; i++) {
+            if (cat->subscribers[i] == NULL) {
+                cat->subscribers[i] = filp;
+                cat->subscribers_count++;
+                break;
+            }
+        }
+
+        cat->state = CAT_ACTIVE;
+        
+        filp->private_data = cat;
+
+        mutex_unlock(&cat->lock);
+        return 0;
+    }
+
+    pr_err("succube[%d]: unreachable open case\n", minor);
     mutex_unlock(&cat->lock);
     return -EINVAL;
 }
+
+
+
+
+/* =======================
+ * PS_WRITE
+ * ======================= */
+static ssize_t ps_write(struct file *filp,
+                        const char __user *buf,
+                        size_t size,
+                        loff_t *ppos)
+{
+    struct ps_category *cat;
+    char * tmp;
+    ssize_t ret;
+    int i;
+    int is_publisher = 0;
+
+    /* Récupération de la catégorie et tester l'existance de filp en meme temps*/
+    cat = filp->private_data;
+    if (!cat)
+        return -EBADF;
+
+    mutex_lock(&cat->lock);
+
+    /* TEST SUR LA TAILLE MIN ET MAX DU MESSAGE (V1-E13, V1-E19) */
+    if (size < 1 || size > cat->max_msg_size) {
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* TEST QUE LE FD EST CELUI DU PUBLISHER (SUPPLEMENTAIRE) */
+    for (i = 0; i < cat->max_publishers; i++) {
+        if (cat->publishers[i] == filp) {
+            is_publisher = 1;
+            break;
+        }
+    }
+
+    if (!is_publisher) {
+        ret = -EBADF;
+        mutex_unlock(&cat->lock);
+        return ret;    
+    }
+
+    /* TEST SUR LA VALIDITE DU MESSAGE (V1-E12) */
+    if (!buf) {
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* Buffer temporaire */
+    tmp = kmalloc(size + 1, GFP_KERNEL);
+    if (!tmp) {
+        ret = -ENOMEM;
+        mutex_unlock(&cat->lock);
+        return ret;    
+    }
+    
+    /* copie user → buffer temporaire */
+    if (copy_from_user(tmp, buf, size)) {
+        kfree(tmp);
+        ret = -EFAULT;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* Pas de '\0' garanti en write() → on le force */
+    if (size < cat->max_msg_size)
+        tmp[size] = '\0';
+        
+    if (strnlen(tmp, size + 1) != size) {
+        kfree(tmp);
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+    
+    memcpy(cat->last_msg, tmp, size);
+    if (size < cat->max_msg_size)
+        cat->last_msg[size] = '\0';
+        
+    cat->last_msg_size = size;
+    
+    /* Réinitialiser la lecture des subscribers */
+    for (i = 0; i < cat->subscribers_count; i++)
+        cat->msg_read[i] = 0;
+
+    kfree(tmp);
+
+    /* Retourner la taille écrite (V1-E12) */
+    ret = size;
+    mutex_unlock(&cat->lock);
+    return ret;
+}
+
+
+/* =======================
+ * PS_READ
+ * ======================= */
+static ssize_t ps_read(struct file *filp,
+                       char __user *buf,
+                       size_t size,
+                       loff_t *ppos)
+{
+    struct ps_category *cat;
+    int sub_idx = -1;
+    ssize_t ret;
+    int i;
+
+    /* Récupération de la catégorie et test d'existance de filp en meme temps */
+    cat = filp->private_data;
+    if (!cat)
+        return -EBADF;
+
+    mutex_lock(&cat->lock);
+
+    /* TEST SUR LA TAILLE MIN ET MAX DU MESSAGE (V1-E16, V1-E19) */
+    if (size < 1 || size > cat->max_msg_size) {
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* TEST SUR LA VALIDITE DU BUFFER */
+    if (!buf) {
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;    
+    }
+
+    /* TEST QUE LE FD EST CELUI D’UN SUBSCRIBER (SUPPLÉMENTAIRE) */
+    for (i = 0; i < cat->max_subscribers; i++) {
+        if (cat->subscribers[i] == filp) {
+            sub_idx = i;
+            break;
+        }
+    }
+
+    if (sub_idx == -1) {
+        ret = -EBADF;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* TESTER L’EXISTENCE D’UN MESSAGE (SUPPLÉMENTAIRE) */
+    if (cat->last_msg_size == 0) {
+        ret = -ENOMSG;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* TESTER LA LECTURE UNIQUE (SUPPLÉMENTAIRE) */
+    if (cat->msg_read[sub_idx]) {
+        ret = -EAGAIN;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* TESTER LA CORRESPONDANCE DE LA TAILLE DEMANDÉE (V1-E15, V1-E18) */
+    if (size != cat->last_msg_size) {
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* Copier le message vers l’espace utilisateur */
+    if (copy_to_user(buf, cat->last_msg, size)) {
+        ret = -EFAULT;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
+    /* Marquer comme lu */
+    cat->msg_read[sub_idx] = 1;
+
+    /* Retourner la taille lue (V1-E15) */
+    ret = size;
+
+    mutex_unlock(&cat->lock);
+    return ret;
+}
+
+
+
+
+
+/* =======================
+ * PS_CLOSE (CLOSE)
+ * ======================= */
+static int ps_close(struct inode *inode, struct file *filp)
+{
+    struct ps_category *cat;
+    int i;
+    int found = 0;
+
+    /* Récupération de la catégorie et tester l'existance de file*/
+    cat = filp->private_data;
+    if (!cat)
+        return -EBADF;
+
+    mutex_lock(&cat->lock);
+
+    /* Suppression si publisher */
+     for (i = 0; i < cat->max_publishers; i++) {
+        if (cat->publishers[i] == filp) {
+            cat->publishers[i] = NULL;
+            cat->publishers_count--;
+            found = 1;
+            break;
+        }
+    }
+
+    if (!found) {
+        for (i = 0; i < cat->max_subscribers; i++) {
+            if (cat->subscribers[i] == filp) {
+                cat->subscribers[i] = NULL;
+                cat->msg_read[i] = 0;
+                cat->subscribers_count--;
+                found = 1;
+                break;
+            }
+        }
+    }
+
+    /* FD orphelin : ni publisher ni subscriber */
+    if (!found) {
+        mutex_unlock(&cat->lock);
+        return -EBADF;
+    }
+
+    filp->private_data = NULL;
+
+    
+    
+    mutex_unlock(&cat->lock);
+    /* Retourner le succès (V1-E10) */
+    return 0;
+}
+
+
+/* =======================
+ * PS_IOCTL (V2)
+ * ======================= */
+static long ps_ioctl(struct file *filp,
+                     unsigned int cmd,
+                     unsigned long arg)
+{
+    struct ps_category *cat;
+    int value;
+    int i;
+
+    /* Récupération de la catégorie */
+    cat = filp->private_data;
+    if (!cat)
+        return -EBADF;
+
+    /* V2-E4 : ioctl interdit après ouverture en lecture */
+    if (cat->state == CAT_ACTIVE && cat->subscribers_count > 0)
+        return -EPERM;
+
+    /* Récupération de la valeur */
+    if (arg <= 0)
+        return -EINVAL;   /* V2-E5 */
+
+    value = (int)arg;
+
+    mutex_lock(&cat->lock);
+
+    switch (cmd) {
+
+    case PS_MSGSIZE:
+
+        /* V2-E6 */
+        if (value <= 0) {
+            mutex_unlock(&cat->lock);
+            return -EINVAL;
+        }
+
+        /* Réallocation du buffer message */
+        kfree(cat->last_msg);
+        cat->last_msg = kmalloc(value, GFP_KERNEL);
+        if (!cat->last_msg) {
+            mutex_unlock(&cat->lock);
+            return -ENOMEM;
+        }
+
+        cat->max_msg_size = value;
+        cat->last_msg_size = 0;
+
+        mutex_unlock(&cat->lock);
+        return 0;
+
+    case PS_NPUBLISHER:
+
+        if (value <= 0) {
+            mutex_unlock(&cat->lock);
+            return -EINVAL;
+        }
+
+        /* Refuser si déjà des publishers */
+        if (cat->publishers_count > 0) {
+            mutex_unlock(&cat->lock);
+            return -EPERM;
+        }
+
+        kfree(cat->publishers);
+        cat->publishers = kmalloc(sizeof(struct file *) * value,
+                                   GFP_KERNEL);
+        if (!cat->publishers) {
+            mutex_unlock(&cat->lock);
+            return -ENOMEM;
+        }
+
+        for (i = 0; i < value; i++)
+            cat->publishers[i] = NULL;
+
+        cat->max_publishers = value;
+
+        mutex_unlock(&cat->lock);
+        return 0;
+
+
+    case PS_NSUBSCRIBER:
+
+        if (value <= 0) {
+            mutex_unlock(&cat->lock);
+            return -EINVAL;
+        }
+
+        /* Refuser si déjà des subscribers */
+        if (cat->subscribers_count > 0) {
+            mutex_unlock(&cat->lock);
+            return -EPERM;
+        }
+
+        kfree(cat->subscribers);
+        kfree(cat->msg_read);
+
+        cat->subscribers = kmalloc(sizeof(struct file *) * value,
+                                    GFP_KERNEL);
+        cat->msg_read = kmalloc(sizeof(int) * value,
+                                 GFP_KERNEL);
+
+        if (!cat->subscribers || !cat->msg_read) {
+            mutex_unlock(&cat->lock);
+            return -ENOMEM;
+        }
+
+        for (i = 0; i < value; i++) {
+            cat->subscribers[i] = NULL;
+            cat->msg_read[i] = 0;
+        }
+
+        cat->max_subscribers = value;
+
+        mutex_unlock(&cat->lock);
+        return 0;
+
+    default:
+        mutex_unlock(&cat->lock);
+        return -EINVAL;   /* V2-E6 */
+    }
+}
+
+
+
 
 
 
@@ -189,6 +634,10 @@ static int ps_open(struct inode *inode, struct file *filp)
 static const struct file_operations ps_fops = {
     .owner = THIS_MODULE,
     .open  = ps_open,
+    .read = ps_read,
+    .write = ps_write,
+    .release = ps_close,
+    .unlocked_ioctl = ps_ioctl,
 };
 
 /* =======================
@@ -204,8 +653,8 @@ static int __init succube_init(void)
         return ret;
 
     /* Initialisation cdev */
-    cdev_init(&ps_cdev, &ps_fops);
-    ret = cdev_add(&ps_cdev, dev_number, MAX_CATEGORIES);
+    cdev_init(&ps_dev.cdev, &ps_fops);
+    ret = cdev_add(&ps_dev.cdev, dev_number, MAX_CATEGORIES);
     if (ret < 0){
         unregister_chrdev_region(dev_number, MAX_CATEGORIES);
         return ret;
@@ -215,7 +664,7 @@ static int __init succube_init(void)
     ps_class = class_create(THIS_MODULE, CLASS_NAME);
     if (IS_ERR(ps_class)) {
         ret = PTR_ERR(ps_class);
-        cdev_del(&ps_cdev);
+        cdev_del(&ps_dev.cdev);
         unregister_chrdev_region(dev_number, MAX_CATEGORIES);
         return ret;
     }
@@ -223,19 +672,20 @@ static int __init succube_init(void)
 
     /* Création des fichiers /dev */
     for (i = 0; i < MAX_CATEGORIES; i++) {
-        device_create(ps_class, NULL,
+        struct device *d = device_create(ps_class, NULL,
                       MKDEV(MAJOR(dev_number), i),
                       NULL,
                       "succube%d", i);
-        if (IS_ERR(dev)) {
-            ret = PTR_ERR(dev);
-            /* rollback: détruire ceux déjà créés, class_destroy, cdev_del, unregister... */
-            return ret;
+        if (IS_ERR(d)) { 
+            ret = PTR_ERR(d); 
+            /* rollback */ 
+            return ret; 
         }
 
-        categories[i].minor = i;
-        categories[i].state = CAT_UNUSED;
-        mutex_init(&categories[i].lock);
+
+        ps_dev.categories[i].minor = i;
+        ps_dev.categories[i].state = CAT_UNUSED;
+        mutex_init(&ps_dev.categories[i].lock);
 
     }
 
@@ -258,7 +708,7 @@ static void __exit succube_exit(void)
     }
 
     class_destroy(ps_class);
-    cdev_del(&ps_cdev);
+    cdev_del(&ps_dev.cdev);
     unregister_chrdev_region(dev_number, MAX_CATEGORIES);
 
     pr_info("succube: module unloaded\n");
@@ -269,4 +719,4 @@ module_exit(succube_exit);
 
 MODULE_LICENSE("GPL");
 MODULE_AUTHOR("Succube Project");
-MODULE_DESCRIPTION("Succube V2 - Publisher/Subscriber driver (open only)");
+MODULE_DESCRIPTION("Succube V2 - Publisher/Subscriber driver");
