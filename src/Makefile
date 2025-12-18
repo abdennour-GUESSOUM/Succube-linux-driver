@@ -30,7 +30,10 @@ TEST_SRC = \
 	$(TEST_DIR)/test_sequence.c \
 	$(TEST_DIR)/test_close.c \
 	$(TEST_DIR)/test_ioctl.c \
-	$(TEST_DIR)/test_main.c
+	$(TEST_DIR)/test_main.c \
+	$(TEST_DIR)/test_fifo.c \
+	$(TEST_DIR)/test_concu.c \
+	$(TEST_DIR)/test_stress.c \
 
 TEST_OBJ = $(TEST_SRC:$(TEST_DIR)/%.c=$(BUILD_DIR)/%.o)
 UNITY_OBJ = $(BUILD_DIR)/unity.o
