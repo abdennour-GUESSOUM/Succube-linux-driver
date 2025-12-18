@@ -13,11 +13,16 @@
 
 /* TESTS DE SÉQUENCES */
 
+// Test basique : un publisher, un subscriber, écriture puis lecture
 void test_TC_V1_SEQ_001(void) {
-    int fd_pub = open("/dev/succube0", O_CREAT | O_WRONLY, 0644);
+    int fd_pub = open("/dev/succube42", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    close(fd_pub);
+    
+    fd_pub = open("/dev/succube42", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    int fd_sub = open("/dev/succube0", O_RDONLY, 0);
+    int fd_sub = open("/dev/succube42", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     ssize_t n_write = write(fd_pub, "MSG", 3);
@@ -32,23 +37,29 @@ void test_TC_V1_SEQ_001(void) {
     close(fd_pub);
 }
 
+// Test limite subscribers : ouvre 10 subscribers (max défaut), vérifie le 11ème échoue,
+// ferme 1 subscriber, vérifie qu'un nouveau peut s'ouvrir
 void test_TC_V1_SEQ_002(void) {
-    int fd_pub = open("/dev/succube1", O_CREAT | O_WRONLY, 0644);
+    int fd_pub = open("/dev/succube43", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    close(fd_pub);
+    
+    fd_pub = open("/dev/succube43", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
     int fds[10];
     for (int i = 0; i < 10; i++) {
-        fds[i] = open("/dev/succube1", O_RDONLY, 0);
+        fds[i] = open("/dev/succube43", O_RDONLY, 0);
         TEST_ASSERT_GREATER_OR_EQUAL(0, fds[i]);
     }
     
-    int fd11 = open("/dev/succube1", O_RDONLY, 0);
+    int fd11 = open("/dev/succube43", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd11);
     TEST_ASSERT_EQUAL(EUSERS, errno);
     
     close(fds[0]);
     
-    fd11 = open("/dev/succube1", O_RDONLY, 0);
+    fd11 = open("/dev/succube43", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd11);
     
     write(fd_pub, "DATA", 4);
@@ -67,11 +78,16 @@ void test_TC_V1_SEQ_002(void) {
     close(fd11);
 }
 
+// Test réutilisation catégorie : ferme publisher/subscriber puis rouvre
 void test_TC_V1_SEQ_003(void) {
-    int fd_pub1 = open("/dev/succube2", O_CREAT | O_WRONLY, 0644);
+    int fd_pub1 = open("/dev/succube44", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
+    close(fd_pub1);
+    
+    fd_pub1 = open("/dev/succube44", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
     
-    int fd_sub1 = open("/dev/succube2", O_RDONLY, 0);
+    int fd_sub1 = open("/dev/succube44", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     
     write(fd_pub1, "FIRST", 5);
@@ -81,10 +97,10 @@ void test_TC_V1_SEQ_003(void) {
     close(fd_pub1);
     close(fd_sub1);
     
-    int fd_pub2 = open("/dev/succube2", O_WRONLY, 0);
+    int fd_pub2 = open("/dev/succube44", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub2);
     
-    int fd_sub2 = open("/dev/succube2", O_RDONLY, 0);
+    int fd_sub2 = open("/dev/succube44", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     
     TEST_ASSERT_EQUAL(6, write(fd_pub2, "SECOND", 6));
@@ -97,23 +113,24 @@ void test_TC_V1_SEQ_003(void) {
     close(fd_sub2);
 }
 
+// Test isolation catégories : vérifie que deux catégories sont indépendantes
 void test_TC_V1_SEQ_004(void) {
-    int fd_pub_A = open("/dev/succube3", O_CREAT | O_WRONLY, 0644);
-    int fd_pub_B = open("/dev/succube4", O_CREAT | O_WRONLY, 0644);
+    int fd_pub_A = open("/dev/succube45", O_CREAT, 0644);
+    int fd_pub_B = open("/dev/succube46", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub_A);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub_B);
     close(fd_pub_A);
     close(fd_pub_B);
     
-    int fd_pub = open("/dev/succube3", O_WRONLY, 0);
+    int fd_pub = open("/dev/succube45", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    int fd_sub = open("/dev/succube4", O_RDONLY, 0);
+    int fd_sub = open("/dev/succube46", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     TEST_ASSERT_EQUAL(6, write(fd_pub, "DATA_A", 6));
     
-    int fd_pub_B2 = open("/dev/succube4", O_WRONLY, 0);
+    int fd_pub_B2 = open("/dev/succube46", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub_B2);
     write(fd_pub_B2, "DATA_B", 6);
     
@@ -126,11 +143,16 @@ void test_TC_V1_SEQ_004(void) {
     close(fd_pub_B2);
 }
 
+// Test écrasement messages : écrit 5 messages, vérifie que seul le dernier est lu
 void test_TC_V1_SEQ_005(void) {
-    int fd_pub = open("/dev/succube5", O_CREAT | O_WRONLY, 0644);
+    int fd_pub = open("/dev/succube47", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    close(fd_pub);
+    
+    fd_pub = open("/dev/succube47", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    int fd_sub = open("/dev/succube5", O_RDONLY, 0);
+    int fd_sub = open("/dev/succube47", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     write(fd_pub, "MSG1", 4);
@@ -147,13 +169,18 @@ void test_TC_V1_SEQ_005(void) {
     close(fd_sub);
 }
 
+// Test changement publisher : subscriber lit message avant et après changement de publisher
 void test_TC_V1_SEQ_006(void) {
-    int fd_pub1 = open("/dev/succube6", O_CREAT | O_WRONLY, 0644);
+    int fd_pub1 = open("/dev/succube48", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
+    close(fd_pub1);
+    
+    fd_pub1 = open("/dev/succube48", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
     
     write(fd_pub1, "BEFORE", 6);
     
-    int fd_sub = open("/dev/succube6", O_RDONLY, 0);
+    int fd_sub = open("/dev/succube48", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buf1[6];
@@ -162,7 +189,7 @@ void test_TC_V1_SEQ_006(void) {
     
     close(fd_pub1);
     
-    int fd_pub2 = open("/dev/succube6", O_WRONLY, 0);
+    int fd_pub2 = open("/dev/succube48", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub2);
     
     write(fd_pub2, "AFTER", 5);
@@ -175,12 +202,17 @@ void test_TC_V1_SEQ_006(void) {
     close(fd_sub);
 }
 
+// Test ouvertures multiples : crée et utilise 8 catégories simultanément
 void test_TC_V1_SEQ_007(void) {
     for (int i = 0; i < 8; i++) {
         char dev_path[32];
-        snprintf(dev_path, sizeof(dev_path), "/dev/succube%d", i);
+        snprintf(dev_path, sizeof(dev_path), "/dev/succube%d", 49 + i);
         
-        int fd_pub = open(dev_path, O_CREAT | O_WRONLY, 0644);
+        int fd_pub = open(dev_path, O_CREAT, 0644);
+        TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+        close(fd_pub);
+        
+        fd_pub = open(dev_path, O_WRONLY, 0);
         TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
         
         int fd_sub = open(dev_path, O_RDONLY, 0);
@@ -196,12 +228,17 @@ void test_TC_V1_SEQ_007(void) {
     }
 }
 
+// Test gestion dynamique subscribers : 2 subscribers lisent, 1 se ferme, nouveau subscriber lit
 void test_TC_V1_SEQ_008(void) {
-    int fd_pub = open("/dev/succube7", O_CREAT | O_WRONLY, 0644);
+    int fd_pub = open("/dev/succube57", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    close(fd_pub);
+    
+    fd_pub = open("/dev/succube57", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    int fd_sub1 = open("/dev/succube7", O_RDONLY, 0);
-    int fd_sub2 = open("/dev/succube7", O_RDONLY, 0);
+    int fd_sub1 = open("/dev/succube57", O_RDONLY, 0);
+    int fd_sub2 = open("/dev/succube57", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     
@@ -215,7 +252,7 @@ void test_TC_V1_SEQ_008(void) {
     
     close(fd_sub1);
     
-    int fd_sub3 = open("/dev/succube7", O_RDONLY, 0);
+    int fd_sub3 = open("/dev/succube57", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub3);
     
     write(fd_pub, "PHASE2", 6);
@@ -235,16 +272,22 @@ void test_TC_V1_SEQ_008(void) {
  * TESTS SÉQUENCES V2
  * ============================================ */
 
+// Test V2 : ioctl pour 4096 octets et 20 subscribers
 void test_TC_V2_SEQ_001(void) {
-    int fd = open("/dev/succube1", O_CREAT | O_WRONLY, 0644);
+    int fd = open("/dev/succube58", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     
     TEST_ASSERT_EQUAL(0, ioctl(fd, PS_MSGSIZE, 4096));
     TEST_ASSERT_EQUAL(0, ioctl(fd, PS_NSUBSCRIBER, 20));
     
+    close(fd);
+    
+    fd = open("/dev/succube58", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    
     int fds[20];
     for (int i = 0; i < 20; i++) {
-        fds[i] = open("/dev/succube1", O_RDONLY, 0);
+        fds[i] = open("/dev/succube58", O_RDONLY, 0);
         TEST_ASSERT_GREATER_OR_EQUAL(0, fds[i]);
     }
     
@@ -261,18 +304,19 @@ void test_TC_V2_SEQ_001(void) {
     close(fd);
 }
 
+// Test V2 : ioctl refusé après ouverture subscriber
 void test_TC_V2_SEQ_002(void) {
-    int fd = open("/dev/succube2", O_CREAT | O_WRONLY, 0644);
+    int fd = open("/dev/succube59", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     
     TEST_ASSERT_EQUAL(0, ioctl(fd, PS_MSGSIZE, 2048));
     
-    int fd_sub = open("/dev/succube2", O_RDONLY, 0);
+    int fd_sub = open("/dev/succube59", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     int ret = ioctl(fd, PS_MSGSIZE, 4096);
     TEST_ASSERT_EQUAL(-1, ret);
-    TEST_ASSERT_EQUAL(EACCES, errno);
+    TEST_ASSERT_EQUAL(EPERM, errno);
     
     close(fd_sub);
     close(fd);

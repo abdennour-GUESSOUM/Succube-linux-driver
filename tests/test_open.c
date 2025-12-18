@@ -179,65 +179,72 @@ void test_TC_V1_OPEN_E009(void) {
 /* ============================================
  * TESTS OPEN V2
  * ============================================ */
+/* ============================================
+ * TESTS OPEN V2
+ * ============================================ */
 
+// Test ouverture 10 publishers (limite défaut)
 void test_TC_V2_OPEN_001(void) {
-    int fd = open("/dev/succube3", O_CREAT | O_WRONLY, 0644);
+    int fd = open("/dev/succube61", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    close(fd);
     
     int fdp[10];
     for (int i = 0; i < 10; i++) {
-        fdp[i] = open("/dev/succube3", O_WRONLY, 0);
+        fdp[i] = open("/dev/succube61", O_WRONLY, 0);
         TEST_ASSERT_GREATER_OR_EQUAL(0, fdp[i]);
     }
     
     for (int i = 0; i < 10; i++) close(fdp[i]);
-    close(fd);
 }
 
+// Test dépassement limite publishers (11ème doit échouer)
 void test_TC_V2_OPEN_E001(void) {
-    int fd = open("/dev/succube4", O_CREAT | O_WRONLY, 0644);
+    int fd = open("/dev/succube62", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    close(fd);
     
     int fdp[10];
     for (int i = 0; i < 10; i++) {
-        fdp[i] = open("/dev/succube4", O_WRONLY, 0);//ont ouvre 10 publishers
+        fdp[i] = open("/dev/succube62", O_WRONLY, 0);
     }
     
-    int fdp11 = open("/dev/succube4", O_WRONLY, 0);//11ème doit echouer
+    int fdp11 = open("/dev/succube62", O_WRONLY, 0);
     TEST_ASSERT_EQUAL(-1, fdp11);
     TEST_ASSERT_EQUAL(EUSERS, errno);
     
     for (int i = 0; i < 10; i++) close(fdp[i]);
-    close(fd);
 }
 
+// Test ouverture 10 subscribers (limite défaut)
 void test_TC_V2_OPEN_002(void) {
-    int fd = open("/dev/succube5", O_CREAT | O_WRONLY, 0644);
+    int fd = open("/dev/succube63", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    close(fd);
     
     int fds[10];
     for (int i = 0; i < 10; i++) {
-        fds[i] = open("/dev/succube5", O_RDONLY, 0);
-        TEST_ASSERT_GREATER_OR_EQUAL(0, fds[i]); //10 ouvertures sub reussies
+        fds[i] = open("/dev/succube63", O_RDONLY, 0);
+        TEST_ASSERT_GREATER_OR_EQUAL(0, fds[i]);
     }
     
     for (int i = 0; i < 10; i++) close(fds[i]);
-    close(fd);
 }
 
+// Test dépassement limite subscribers (11ème doit échouer)
 void test_TC_V2_OPEN_E002(void) {
-    int fd = open("/dev/succube6", O_CREAT | O_WRONLY, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);//categorie cree succes
+    int fd = open("/dev/succube60", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    close(fd);
     
     int fds[10];
     for (int i = 0; i < 10; i++) {
-        fds[i] = open("/dev/succube6", O_RDONLY, 0);//ont ouvre 10 subscribers
+        fds[i] = open("/dev/succube60", O_RDONLY, 0);
     }
     
-    int fds11 = open("/dev/succube6", O_RDONLY, 0);//11ème sub doit echouer
+    int fds11 = open("/dev/succube60", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fds11);
     TEST_ASSERT_EQUAL(EUSERS, errno);
     
     for (int i = 0; i < 10; i++) close(fds[i]);
-    close(fd);
 }

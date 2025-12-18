@@ -123,7 +123,7 @@ int main(void) {
     printf("\n===== ROBUSTESSE =====\n");
     RUN_TEST(test_TC_V1_OPEN_E008);
     RUN_TEST(test_TC_V1_OPEN_E009);
-
+    
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS WRITE() - VERSION 1    ║\n");
     printf("╚═══════════════════════════════╝\n");
@@ -144,7 +144,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_WRITE_E005);
     RUN_TEST(test_TC_V1_WRITE_E006);
     RUN_TEST(test_TC_V1_WRITE_E007);
-
+    
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS READ() - VERSION 1     ║\n");
     printf("╚═══════════════════════════════╝\n");
@@ -197,7 +197,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_SEQ_006);
     RUN_TEST(test_TC_V1_SEQ_007);
     RUN_TEST(test_TC_V1_SEQ_008);
-
+    
     printf("\n\n");
     printf("╔═══════════════════════════════╗\n");
     printf("║  TESTS IOCTL() - VERSION 2    ║\n");
@@ -218,7 +218,7 @@ int main(void) {
     RUN_TEST(test_TC_V2_IOCTL_E005);
     RUN_TEST(test_TC_V2_IOCTL_E006);
     RUN_TEST(test_TC_V2_IOCTL_E007);
-
+    
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS OPEN() - VERSION 2     ║\n");
     printf("╚═══════════════════════════════╝\n");
@@ -230,7 +230,7 @@ int main(void) {
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V2_OPEN_E001);
     RUN_TEST(test_TC_V2_OPEN_E002);
-
+    
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS WRITE() - VERSION 2    ║\n");
     printf("╚═══════════════════════════════╝\n");
@@ -240,7 +240,7 @@ int main(void) {
 
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V2_WRITE_E001);
-
+    
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS SÉQUENCES - VERSION 2  ║\n");
     printf("╚═══════════════════════════════╝\n");
@@ -248,6 +248,6 @@ int main(void) {
     printf("\n===== SÉQUENCES COMPLÈTES =====\n");
     RUN_TEST(test_TC_V2_SEQ_001);
     RUN_TEST(test_TC_V2_SEQ_002);
-
+    
     return UNITY_END();
 }
