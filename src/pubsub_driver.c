@@ -800,6 +800,7 @@ static int __init succube_init(void)
             return ret; 
         }
 
+        INIT_LIST_HEAD(&ps_dev.categories[i].queue);
 
         ps_dev.categories[i].minor = i;
         ps_dev.categories[i].state = CAT_UNUSED;
@@ -819,40 +820,39 @@ static int __init succube_init(void)
 static void __exit succube_exit(void)
 {
     int i;
-    
 
     for (i = 0; i < MAX_CATEGORIES; i++) {
-        
         struct ps_category *cat = &ps_dev.categories[i];
         struct ps_msg *msg, *tmp;
 
-
         mutex_lock(&cat->lock);
 
+        /* Ne libérer que si la catégorie a été réellement créée */
+        if (cat->state != CAT_UNUSED) {
 
-        list_for_each_entry_safe(msg, tmp, &cat->queue, link) {
-            list_del(&msg->link);
-            kfree(msg->data);
-            kfree(msg);
+            /* Vider la FIFO */
+            list_for_each_entry_safe(msg, tmp, &cat->queue, link) {
+                list_del(&msg->link);
+                kfree(msg->data);
+                kfree(msg);
+            }
+
+            kfree(cat->publishers);
+            kfree(cat->subscribers);
+
+            cat->publishers = NULL;
+            cat->subscribers = NULL;
+            cat->publishers_count = 0;
+            cat->subscribers_count = 0;
+            cat->max_publishers = 0;
+            cat->max_subscribers = 0;
+            cat->max_msg_size = 0;
+            cat->state = CAT_UNUSED;
         }
-
-        kfree(cat->publishers);
-        kfree(cat->subscribers);
-
-        cat->publishers = NULL;
-        cat->subscribers = NULL;
-
-        cat->publishers_count = 0;
-        cat->subscribers_count = 0;
-        cat->max_publishers    = 0;
-        cat->max_subscribers   = 0;
-        cat->max_msg_size      = 0;
-        cat->state = CAT_UNUSED;
 
         mutex_unlock(&cat->lock);
 
-        device_destroy(ps_class,
-                       MKDEV(MAJOR(dev_number), i));
+        device_destroy(ps_class, MKDEV(MAJOR(dev_number), i));
     }
 
     class_destroy(ps_class);
@@ -861,6 +861,7 @@ static void __exit succube_exit(void)
 
     pr_info("succube: module unloaded\n");
 }
+
 
 module_init(succube_init);
 module_exit(succube_exit);
