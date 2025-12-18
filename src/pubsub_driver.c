@@ -21,7 +21,7 @@
 #define DRIVER_NAME "succube"
 #define CLASS_NAME  "succube"
 
-#define MAX_CATEGORIES 8
+#define MAX_CATEGORIES 100
 
 //TODO 
 //Gerer les pmods 
@@ -87,20 +87,52 @@ static int ps_open(struct inode *inode, struct file *filp)
 {
     struct ps_device * pdev;
     struct ps_category *cat; 
-    int i,accmode;
+    int i;
     int minor;
-    
-    accmode = filp->f_flags & O_ACCMODE;
-    
-    pr_info("succube: ps_open called (flags=0x%x)\n", filp->f_flags);
 
-    /* Test sur les paramètres */
-    if (accmode != O_RDONLY &&
-        accmode != O_WRONLY &&
-        !(filp->f_flags & O_CREAT)) {
+    unsigned int flags = filp->f_flags;
+    unsigned int accmode = flags & O_ACCMODE;
+
+    /* 1. Refuser tout flag inconnu */
+    if (flags & ~(O_ACCMODE | O_CREAT | O_LARGEFILE)) {
+        pr_err("succube: invalid flags 0x%x\n", flags);
+        return -EINVAL;
+    }
+
+    /* 2. Refuser O_RDWR */
+    if (accmode == O_RDWR) {
+        pr_err("succube: O_RDWR not supported\n");
+        return -EINVAL;
+    }
+
+   
+    /* 3. Si O_CREAT est présent, il doit être SEUL */
+    if (flags & O_CREAT) {
+        if (accmode != 0) {   // aucun O_RDONLY / O_WRONLY autorisé
+            pr_err("succube: O_CREAT must be used alone\n");
+            return -EINVAL;
+        }
+    }
+
+    
+ /*
+ accmode = filp->f_flags & O_ACCMODE;
+ 
+ pr_info("succube: ps_open called (flags=0x%x)\n", filp->f_flags);
+ 
+ //Test sur les paramètres 
+ if (accmode != O_RDONLY &&
+    accmode != O_WRONLY &&
+    !(filp->f_flags & O_CREAT)) {
         pr_err("succube: invalid access mode\n");
         return -EINVAL;
     }
+    */   
+    
+    /*if (!(filp->f_flags == O_RDONLY)){
+        pr_err("succube: invalid access mode (not read only)\n");
+        return -EINVAL;
+    }*/
 
     /* TEST du mineur */
     minor = iminor(inode);
@@ -118,7 +150,7 @@ static int ps_open(struct inode *inode, struct file *filp)
     mutex_lock(&cat->lock);
 
     /* Gestion O_CREAT (initialisation logique) */
-    if (filp->f_flags & O_CREAT) {
+    if (flags & O_CREAT) {
 
         pr_info("succube[%d]: O_CREAT requested\n", minor);
 
@@ -176,10 +208,8 @@ static int ps_open(struct inode *inode, struct file *filp)
         
         mutex_unlock(&cat->lock);
         return 0;
-    }
-    
-    /* Publisher */
-    if (accmode == O_WRONLY) {
+    } else if (accmode == O_WRONLY) {
+        /* Publisher */
 
         pr_info("succube[%d]: open as publisher\n", minor);
 
@@ -214,11 +244,9 @@ static int ps_open(struct inode *inode, struct file *filp)
 
         mutex_unlock(&cat->lock);
         return 0;
-    }
-
+    }else if (accmode == O_RDONLY) 
     /* Subscriber */
-    if (accmode == O_RDONLY) {
-
+    {
         pr_info("succube[%d]: open as subscriber\n", minor);
 
         if (cat->state == CAT_UNUSED) {
