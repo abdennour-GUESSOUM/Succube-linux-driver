@@ -11,7 +11,7 @@
 #include <linux/ioctl.h>
 #include <linux/slab.h>
 
-#define PS_IOCTL_MAGIC  'p'
+#define PS_IOCTL_MAGIC  'P'
 
 #define PS_MSGSIZE      _IOW(PS_IOCTL_MAGIC, 1, int)
 #define PS_NPUBLISHER   _IOW(PS_IOCTL_MAGIC, 2, int)
