@@ -7,9 +7,9 @@ int main(void)
 {
     int fd;
 
-    printf("Opening /dev/succube0 with O_CREAT | O_WRONLY...\n");
+    printf("Opening /dev/succube0 with O_CREAT...\n");
 
-    fd = open("/dev/succube0", O_WRONLY, 0666);
+    fd = open("/dev/succube0", O_CREAT, 0666);
     if (fd < 0) {
         printf("open failed: %s\n", strerror(errno));
         return 1;

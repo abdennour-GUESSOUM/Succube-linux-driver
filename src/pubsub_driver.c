@@ -18,8 +18,6 @@
 #define PS_NSUBSCRIBER  _IOW(PS_IOCTL_MAGIC, 3, int)
 
 
-
-
 #define DRIVER_NAME "succube"
 #define CLASS_NAME  "succube"
 
@@ -244,7 +242,8 @@ static int ps_open(struct inode *inode, struct file *filp)
             }
         }
 
-        cat->state = CAT_ACTIVE;
+        if (cat->state == CAT_CONFIGURING)
+            cat->state = CAT_ACTIVE;
         
         filp->private_data = cat;
 
@@ -280,6 +279,10 @@ static ssize_t ps_write(struct file *filp,
         return -EBADF;
 
     mutex_lock(&cat->lock);
+
+    // TEST SI LE PREMEIER PUBLISHER APRÈS CREATE FAIT WRITE DIRECTEMENT 
+    if (cat->state == CAT_CONFIGURING)
+        cat->state = CAT_ACTIVE;
 
     /* TEST SUR LA TAILLE MIN ET MAX DU MESSAGE (V1-E13, V1-E19) */
     if (size < 1 || size > cat->max_msg_size) {
@@ -516,7 +519,7 @@ static long ps_ioctl(struct file *filp,
         return -EBADF;
 
     /* V2-E4 : ioctl interdit après ouverture en lecture */
-    if (cat->state == CAT_ACTIVE && cat->subscribers_count > 0)
+    if ((cat->state != CAT_CONFIGURING) && cat->subscribers_count > 0)
         return -EPERM;
 
     /* Récupération de la valeur */
@@ -546,7 +549,7 @@ static long ps_ioctl(struct file *filp,
         }
 
         cat->max_msg_size = value;
-        cat->last_msg_size = 0;
+        //cat->last_msg_size = 0;
 
         mutex_unlock(&cat->lock);
         return 0;
@@ -558,11 +561,13 @@ static long ps_ioctl(struct file *filp,
             return -EINVAL;
         }
 
-        /* Refuser si déjà des publishers */
-        if (cat->publishers_count > 0) {
+        /* Refuser si déjà des publishers 
+        
+        if (cat->publishers_count > 1) {
             mutex_unlock(&cat->lock);
             return -EPERM;
         }
+        */
 
         kfree(cat->publishers);
         cat->publishers = kmalloc(sizeof(struct file *) * value,
@@ -572,7 +577,7 @@ static long ps_ioctl(struct file *filp,
             return -ENOMEM;
         }
 
-        for (i = 0; i < value; i++)
+        for (i = 1; i < value; i++)
             cat->publishers[i] = NULL;
 
         cat->max_publishers = value;
@@ -588,11 +593,12 @@ static long ps_ioctl(struct file *filp,
             return -EINVAL;
         }
 
-        /* Refuser si déjà des subscribers */
+        /* Refuser si déjà des subscribers 
         if (cat->subscribers_count > 0) {
             mutex_unlock(&cat->lock);
             return -EPERM;
         }
+        */
 
         kfree(cat->subscribers);
         kfree(cat->msg_read);
@@ -622,8 +628,6 @@ static long ps_ioctl(struct file *filp,
         return -EINVAL;   /* V2-E6 */
     }
 }
-
-
 
 
 
