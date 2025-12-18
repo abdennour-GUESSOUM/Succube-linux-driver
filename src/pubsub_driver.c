@@ -22,13 +22,12 @@
 #define CLASS_NAME  "succube"
 
 #define MAX_CATEGORIES 8
-#define MAX_SUBSCRIBERS 4
-#define MAX_MSG_SIZE 1024
 
 //TODO 
 //Gerer les pmods 
 //Verifier le cas de O_WRONLY | O_RDONLY
 //containerof----------------DONE
+// Faire un shell pour la conpilation où on peut modifier le MAX_CATEGORIES
 
 /* =======================
  * Structure catégorie (canal)
@@ -329,8 +328,8 @@ static ssize_t ps_write(struct file *filp,
     }
 
     /* Pas de '\0' garanti en write() → on le force */
-    if (size < cat->max_msg_size)
-        tmp[size] = '\0';
+
+    tmp[size] = '\0';
         
     if (strnlen(tmp, size + 1) != size) {
         kfree(tmp);
@@ -508,27 +507,34 @@ static int ps_close(struct inode *inode, struct file *filp)
 static long ps_ioctl(struct file *filp,
                      unsigned int cmd,
                      unsigned long arg)
-{
+                     {
+
     struct ps_category *cat;
     int value;
     int i;
-
+    struct file * tmp;
+                         
     /* Récupération de la catégorie */
     cat = filp->private_data;
     if (!cat)
         return -EBADF;
 
+    mutex_lock(&cat->lock);
+    
     /* V2-E4 : ioctl interdit après ouverture en lecture */
-    if ((cat->state != CAT_CONFIGURING) && cat->subscribers_count > 0)
+    if ((cat->state != CAT_CONFIGURING)){
+        mutex_unlock(&cat->lock);
         return -EPERM;
+    }
 
     /* Récupération de la valeur */
-    if (arg <= 0)
+    if (arg <= 0){
+        mutex_unlock(&cat->lock);
         return -EINVAL;   /* V2-E5 */
+    }
 
     value = (int)arg;
 
-    mutex_lock(&cat->lock);
 
     switch (cmd) {
 
@@ -549,7 +555,7 @@ static long ps_ioctl(struct file *filp,
         }
 
         cat->max_msg_size = value;
-        //cat->last_msg_size = 0;
+        cat->last_msg_size = 0;
 
         mutex_unlock(&cat->lock);
         return 0;
@@ -568,14 +574,16 @@ static long ps_ioctl(struct file *filp,
             return -EPERM;
         }
         */
+        tmp = cat->publishers[0];
 
         kfree(cat->publishers);
-        cat->publishers = kmalloc(sizeof(struct file *) * value,
-                                   GFP_KERNEL);
+        cat->publishers = kmalloc(sizeof(struct file *) * value, GFP_KERNEL);
         if (!cat->publishers) {
             mutex_unlock(&cat->lock);
             return -ENOMEM;
         }
+
+        cat->publishers[0] = tmp; 
 
         for (i = 1; i < value; i++)
             cat->publishers[i] = NULL;
@@ -682,7 +690,13 @@ static int __init succube_init(void)
                       "succube%d", i);
         if (IS_ERR(d)) { 
             ret = PTR_ERR(d); 
-            /* rollback */ 
+            
+            while (--i >= 0)
+                device_destroy(ps_class, MKDEV(MAJOR(dev_number), i));
+            class_destroy(ps_class);
+            cdev_del(&ps_dev.cdev);
+            unregister_chrdev_region(dev_number, MAX_CATEGORIES);
+ 
             return ret; 
         }
 
@@ -705,8 +719,31 @@ static int __init succube_init(void)
 static void __exit succube_exit(void)
 {
     int i;
+    
 
     for (i = 0; i < MAX_CATEGORIES; i++) {
+        
+        struct ps_category *cat = &ps_dev.categories[i];
+
+        mutex_lock(&cat->lock);
+
+        kfree(cat->last_msg);
+        kfree(cat->publishers);
+        kfree(cat->subscribers);
+        kfree(cat->msg_read);
+
+        cat->last_msg = NULL;
+        cat->publishers = NULL;
+        cat->subscribers = NULL;
+        cat->msg_read = NULL;
+
+        cat->last_msg_size = 0;
+        cat->publishers_count = 0;
+        cat->subscribers_count = 0;
+        cat->state = CAT_UNUSED;
+
+        mutex_unlock(&cat->lock);
+
         device_destroy(ps_class,
                        MKDEV(MAJOR(dev_number), i));
     }
