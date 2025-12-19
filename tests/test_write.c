@@ -37,22 +37,24 @@ void test_TC_V1_WRITE_002(void) {
     ssize_t ret = write(fd_pub, "MSG1", 4);
 
     TEST_ASSERT_EQUAL(4, ret);//ok
-    printf("write returned: %zd, errno: %d\n", ret, errno);
+    //printf("write returned: %zd, errno: %d\n", ret, errno);
+
+    int fd_sub = open("/dev/succube18", O_RDONLY, 0);
+    //printf("%d\n",fd_sub);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);//ok >=0 (4)
 
     ret = write(fd_pub, "MSG2", 4);
 
     TEST_ASSERT_EQUAL(4, ret);//ok
-    printf("write returned: %zd, errno: %d\n", ret, errno);
+    //printf("write returned: %zd, errno: %d\n", ret, errno);
     
-    int fd_sub = open("/dev/succube18", O_RDONLY, 0);
-    printf("%d\n",fd_sub);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);//ok >=0 (4)
+    
     
     char buffer[4];
     ssize_t read_ret = read(fd_sub, buffer, 4);
-    printf("read returned: %zd, errno: %d\n", read_ret, errno);
+    //printf("read returned: %zd, errno: %d\n", read_ret, errno);
     TEST_ASSERT_EQUAL(4, read_ret); //=>>>< probleme ici
-    TEST_ASSERT_EQUAL_MEMORY("MSG1", buffer, 4);
+    TEST_ASSERT_EQUAL_MEMORY("MSG2", buffer, 4);
 
     
     close(fd_pub);

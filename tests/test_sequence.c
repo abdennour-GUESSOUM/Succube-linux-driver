@@ -384,27 +384,28 @@ void test_TC_V3_SEQ_002(void) {
     fd_pub = open("/dev/succube94", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
+    int fd_sub1 = open("/dev/succube94", O_RDONLY, 0);
+    int fd_sub2 = open("/dev/succube94", O_RDONLY, 0);
+    int fd_sub3 = open("/dev/succube94", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub3);
+
     for (int i = 1; i <= 10; i++) {
         char msg[4];
         snprintf(msg, 4, "M%02d", i);
         write(fd_pub, msg, 3);
     }
     
-    int fd_sub1 = open("/dev/succube94", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     char buf[3];
     for (int i = 1; i <= 5; i++) {
         TEST_ASSERT_EQUAL(3, read(fd_sub1, buf, 3));
     }
     
-    int fd_sub2 = open("/dev/succube94", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     for (int i = 1; i <= 3; i++) {
         TEST_ASSERT_EQUAL(3, read(fd_sub2, buf, 3));
     }
     
-    int fd_sub3 = open("/dev/succube94", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub3);
     for (int i = 1; i <= 10; i++) {
         TEST_ASSERT_EQUAL(3, read(fd_sub3, buf, 3));
     }

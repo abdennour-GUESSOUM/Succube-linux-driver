@@ -223,6 +223,9 @@ void test_TC_V3_IOCTL_001(void) {
     int fd_pub = open("/dev/succube91", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
+    int fd_sub = open("/dev/succube91", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
+    
     char buf_w[4000];
     memset(buf_w, 'A', 4000);
     TEST_ASSERT_EQUAL(4000, write(fd_pub, buf_w, 4000));
@@ -230,8 +233,6 @@ void test_TC_V3_IOCTL_001(void) {
     memset(buf_w, 'B', 3500);
     TEST_ASSERT_EQUAL(3500, write(fd_pub, buf_w, 3500));
     
-    int fd_sub = open("/dev/succube91", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buf_r[4000];
     TEST_ASSERT_EQUAL(4000, read(fd_sub, buf_r, 4000));
@@ -252,13 +253,14 @@ void test_TC_V3_IOCTL_002(void) {
     int fd_pub = open("/dev/succube92", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "MSG1", 4);
     
     int fds[20];
     for (int i = 0; i < 20; i++) {
         fds[i] = open("/dev/succube92", O_RDONLY, 0);
         TEST_ASSERT_GREATER_OR_EQUAL(0, fds[i]);
     }
+    
+    write(fd_pub, "MSG1", 4);
     
     char buf[4];
     for (int i = 0; i < 20; i++) {

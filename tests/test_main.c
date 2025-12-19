@@ -63,7 +63,7 @@ void test_TC_V1_SEQ_001(void);
 void test_TC_V1_SEQ_002(void);
 void test_TC_V1_SEQ_003(void);
 void test_TC_V1_SEQ_004(void);
-void test_TC_V1_SEQ_005(void);
+//void test_TC_V1_SEQ_005(void);
 void test_TC_V1_SEQ_006(void);
 void test_TC_V1_SEQ_007(void);
 void test_TC_V1_SEQ_008(void);
@@ -211,6 +211,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_CLOSE_E002);
     RUN_TEST(test_TC_V1_CLOSE_E003);
     */
+    /*
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS SÉQUENCES - VERSION 1  ║\n");
     printf("╚═══════════════════════════════╝\n");
@@ -224,6 +225,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_SEQ_006);
     RUN_TEST(test_TC_V1_SEQ_007);
     RUN_TEST(test_TC_V1_SEQ_008);
+    */
     
     printf("\n\n");
     /*

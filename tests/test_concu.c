@@ -15,7 +15,6 @@ void test_TC_V3_CONC_001(void) {
     fd_pub = open("/dev/succube98", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "MSG1", 4);
     
     int fd_sub1 = open("/dev/succube98", O_RDONLY, 0);
     int fd_sub2 = open("/dev/succube98", O_RDONLY, 0);
@@ -23,6 +22,8 @@ void test_TC_V3_CONC_001(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub3);
+    
+    write(fd_pub, "MSG1", 4);
     
     char buf1[4], buf2[4], buf3[4];
     TEST_ASSERT_EQUAL(4, read(fd_sub1, buf1, 4));
@@ -91,12 +92,13 @@ void test_TC_V3_CONC_003(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub2);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub3);
     
+    int fd_sub = open("/dev/succube100", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
+    
     write(fd_pub1, "AAA", 3);
     write(fd_pub2, "BBB", 3);
     write(fd_pub3, "CCC", 3);
     
-    int fd_sub = open("/dev/succube100", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buf[3];
     TEST_ASSERT_EQUAL(3, read(fd_sub, buf, 3));

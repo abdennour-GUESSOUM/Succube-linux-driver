@@ -22,12 +22,13 @@ void test_TC_V3_FIFO_001(void) {
     fd_pub = open("/dev/succube82", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
+    int fd_sub = open("/dev/succube82", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
+    
     write(fd_pub, "MSG1", 4);
     write(fd_pub, "MSG2", 4);
     write(fd_pub, "MSG3", 4);
     
-    int fd_sub = open("/dev/succube82", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buf1[4], buf2[4], buf3[4];
     TEST_ASSERT_EQUAL(4, read(fd_sub, buf1, 4));
@@ -104,6 +105,8 @@ void test_TC_V3_FIFO_003(void) {
     int fd_sub1 = open("/dev/succube84", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
+    int fd_sub2 = open("/dev/succube84", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     
     write(fd_pub, "MSG1", 4);
     write(fd_pub, "MSG2", 4);
@@ -114,11 +117,10 @@ void test_TC_V3_FIFO_003(void) {
     TEST_ASSERT_EQUAL(4, read(fd_sub1, buf, 4));
     TEST_ASSERT_EQUAL_MEMORY("MSG2", buf, 4);
     
+    
     write(fd_pub, "MSG3", 4);
     write(fd_pub, "MSG4", 4);
     
-    int fd_sub2 = open("/dev/succube84", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     
     TEST_ASSERT_EQUAL(4, read(fd_sub1, buf, 4));
     TEST_ASSERT_EQUAL_MEMORY("MSG3", buf, 4);
@@ -170,7 +172,7 @@ void test_TC_V3_FIFO_004(void) {
     close(fd_sub3);
 }
 
-// TC-V3-FIFO-005: Nouveau subscriber reçoit messages existants
+// TC-V3-FIFO-005: Nouveau subscriber ne reçoit pas messages existants
 void test_TC_V3_FIFO_005(void) {
     int fd_pub = open("/dev/succube86", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
@@ -179,6 +181,9 @@ void test_TC_V3_FIFO_005(void) {
     fd_pub = open("/dev/succube86", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
+    //int fd_sub = open("/dev/succube86", O_RDONLY, 0);
+    //TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
+
     write(fd_pub, "MSG1", 4);
     write(fd_pub, "MSG2", 4);
     
@@ -186,20 +191,13 @@ void test_TC_V3_FIFO_005(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     
     char buf[4];
-    TEST_ASSERT_EQUAL(4, read(fd_sub1, buf, 4));
-    TEST_ASSERT_EQUAL_MEMORY("MSG1", buf, 4);
-    
-    int fd_sub2 = open("/dev/succube86", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
-    
-    TEST_ASSERT_EQUAL(4, read(fd_sub2, buf, 4));
-    TEST_ASSERT_EQUAL_MEMORY("MSG1", buf, 4);
-    TEST_ASSERT_EQUAL(4, read(fd_sub2, buf, 4));
-    TEST_ASSERT_EQUAL_MEMORY("MSG2", buf, 4);
+    TEST_ASSERT_EQUAL(-1, read(fd_sub1, buf, 4));
+    TEST_ASSERT_EQUAL(EAGAIN, errno);
+    //TEST_ASSERT_EQUAL_MEMORY("MSG1", buf, 4);
     
     close(fd_pub);
+    //close(fd_sub);
     close(fd_sub1);
-    close(fd_sub2);
 }
 
 // TC-V3-FIFO-006: File avec 10 messages
@@ -211,14 +209,15 @@ void test_TC_V3_FIFO_006(void) {
     fd_pub = open("/dev/succube87", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
+    int fd_sub = open("/dev/succube87", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
+    
     for (int i = 1; i <= 10; i++) {
         char msg[4];
         snprintf(msg, 4, "M%02d", i);
         write(fd_pub, msg, 3);
     }
     
-    int fd_sub = open("/dev/succube87", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     for (int i = 1; i <= 10; i++) {
         char buf[3];
