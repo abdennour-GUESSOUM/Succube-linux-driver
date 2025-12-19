@@ -285,7 +285,6 @@ static int ps_open(struct inode *inode, struct file *filp)
 
 
 
-
 /* =======================
  * PS_WRITE
  * ======================= */
@@ -295,7 +294,6 @@ static ssize_t ps_write(struct file *filp,
                         loff_t *ppos)
 {
     struct ps_category *cat;
-    char * tmp;
     ssize_t ret;
     int i;
     int is_publisher = 0;
@@ -339,36 +337,22 @@ static ssize_t ps_write(struct file *filp,
         return ret;
     }
 
-    /* Buffer temporaire */
-    tmp = kmalloc(size + 1, GFP_KERNEL);
-    if (!tmp) {
-        ret = -ENOMEM;
-        mutex_unlock(&cat->lock);
-        return ret;    
-    }
-    
-    /* copie user → buffer temporaire */
-    if (copy_from_user(tmp, buf, size)) {
-        kfree(tmp);
-        ret = -EFAULT;
-        mutex_unlock(&cat->lock);
-        return ret;
-    }
-
-    /* Pas de '\0' garanti en write() → on le force */
-
-    tmp[size] = '\0';
-        
-    if (strnlen(tmp, size + 1) != size) {
-        kfree(tmp);
+    pr_info("LA TAILLE DU MESSAGE DE STRLEN %ld ET SIZE %ld\n",strnlen(buf, cat->max_msg_size), size);
+    if (strnlen(buf, cat->max_msg_size + 1) != size)
+    {
+        pr_info("JE SUIS LA\n");
         ret = -EINVAL;
         mutex_unlock(&cat->lock);
         return ret;
     }
     
-    memcpy(cat->last_msg, tmp, size);
-    if (size < cat->max_msg_size)
-        cat->last_msg[size] = '\0';
+    /* copie user → buffer temporaire */
+    if (copy_from_user(cat->last_msg, buf, size)) {
+        //kfree(tmp);
+        ret = -EFAULT;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
         
     cat->last_msg_size = size;
     
@@ -376,13 +360,12 @@ static ssize_t ps_write(struct file *filp,
     for (i = 0; i < cat->subscribers_count; i++)
         cat->msg_read[i] = 0;
 
-    kfree(tmp);
-
     /* Retourner la taille écrite (V1-E12) */
     ret = size;
     mutex_unlock(&cat->lock);
     return ret;
 }
+
 
 
 /* =======================
@@ -579,10 +562,12 @@ static long ps_ioctl(struct file *filp,
         cat->last_msg = kmalloc(value, GFP_KERNEL);
         if (!cat->last_msg) {
             mutex_unlock(&cat->lock);
+            pr_info("I AM HERE\n");
             return -ENOMEM;
         }
 
         cat->max_msg_size = value;
+        pr_info("LA TAILLE DU MESSAGE %ld\n",cat->max_msg_size);
         cat->last_msg_size = 0;
 
         mutex_unlock(&cat->lock);

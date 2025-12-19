@@ -291,8 +291,9 @@ void test_TC_V2_SEQ_001(void) {
         TEST_ASSERT_GREATER_OR_EQUAL(0, fds[i]);
     }
     
-    char buf_w[4000];
+    char buf_w[4001];
     memset(buf_w, 'Z', 4000);
+    buf_w[4000] = '\0';
     TEST_ASSERT_EQUAL(4000, write(fd, buf_w, 4000));
     
     for (int i = 0; i < 20; i++) {

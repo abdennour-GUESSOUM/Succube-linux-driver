@@ -28,9 +28,11 @@ void test_TC_V2_IOCTL_001(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     
     char buf[2000];
-    memset(buf, 'A', 2000);
-    ssize_t n = write(fd, buf, 2000);
-    TEST_ASSERT_EQUAL(2000, n);
+    memset(buf, 'A', 1999);
+    buf[2000] = '\0';
+    ssize_t n = write(fd, buf, 1999);
+    //printf("L'erreur  = %d\n", errno);
+    TEST_ASSERT_EQUAL(1999, n);
     
     close(fd);
 }
@@ -103,8 +105,9 @@ void test_TC_V2_IOCTL_005(void) {
     fd = open("/dev/succube34", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     
-    char buf[1024];
+    char buf[1025];
     memset(buf, 'B', 1024);
+    buf[1024]='\0';
     ssize_t n = write(fd, buf, 1024);
     TEST_ASSERT_EQUAL(1024, n);
     
