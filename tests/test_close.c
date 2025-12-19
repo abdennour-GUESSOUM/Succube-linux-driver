@@ -6,11 +6,9 @@
 
 /* CAS NOMINAUX */
 
+// Fermeture normale d'un publisher + test libération pour nouveau publisher
 void test_TC_V1_CLOSE_001(void) {
-    // Fermeture normale d'un publisher + test libération pour nouveau publisher
-    // Test étendu: Vérifie qu'après fermeture du publisher,
-    // un nouveau publisher peut accéder à la catégorie
-    
+
     // Phase 1: Créer catégorie avec premier publisher
     int fd_pub1 = open("close_cat1", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
@@ -31,8 +29,8 @@ void test_TC_V1_CLOSE_001(void) {
     close(fd_pub2);
 }
 
+// Fermeture normale d'un fd subscriber
 void test_TC_V1_CLOSE_002(void) {
-    // Fermeture normale d'un fd subscriber
     int fd_create = open("close_cat2", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
     close(fd_create);
@@ -44,8 +42,8 @@ void test_TC_V1_CLOSE_002(void) {
     TEST_ASSERT_EQUAL(0, ret);
 }
 
+// Vérification de la libération de place après close d'un subscriber
 void test_TC_V1_CLOSE_003(void) {
-    // Vérification de la libération de place après close d'un subscriber
     int fd_pub = open("close_cat3", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -79,8 +77,8 @@ void test_TC_V1_CLOSE_003(void) {
     close(fd_sub5);
 }
 
+// Catégorie persiste après close de tous les fd
 void test_TC_V1_CLOSE_004(void) {
-    // Catégorie persiste après close de tous les fd
     int fd_pub = open("close_cat4", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -103,8 +101,8 @@ void test_TC_V1_CLOSE_004(void) {
 
 /* GESTION D'ERREURS */
 
+// Double fermeture du même fd
 void test_TC_V1_CLOSE_E001(void) {
-    // Double fermeture du même fd
     int fd = open("close_err1", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     
@@ -116,15 +114,15 @@ void test_TC_V1_CLOSE_E001(void) {
     TEST_ASSERT_EQUAL(EBADF, errno);
 }
 
+// Fermeture d'un fd négatif
 void test_TC_V1_CLOSE_E002(void) {
-    // Fermeture d'un fd négatif
     int ret = close(-1);
     TEST_ASSERT_EQUAL(-1, ret);
     TEST_ASSERT_EQUAL(EBADF, errno);
 }
 
+// Fermeture d'un fd très grand (inexistant)
 void test_TC_V1_CLOSE_E003(void) {
-    // Fermeture d'un fd très grand (inexistant)
     int ret = close(99999);
     TEST_ASSERT_EQUAL(-1, ret);
     TEST_ASSERT_EQUAL(EBADF, errno);

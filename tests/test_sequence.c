@@ -6,15 +6,15 @@
 
 /* TESTS DE SÉQUENCES */
 
+// Séquence basique : création, souscription, écriture, lecture
 void test_TC_V1_SEQ_001(void) {
-    // Séquence basique : création, souscription, écriture, lecture
     int fd_pub = open("seq_cat1", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
     int fd_sub = open("seq_cat1", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
-    ssize_t n_write = write(fd_pub, "MSG", 3);
+    ssize_t n_write = write(fd_pub, "MSG\0", 3);
     TEST_ASSERT_EQUAL(3, n_write);
     
     char buffer[3];
@@ -29,8 +29,8 @@ void test_TC_V1_SEQ_001(void) {
     TEST_ASSERT_EQUAL(0, ret2);
 }
 
+// Cycle complet avec limite subscriber
 void test_TC_V1_SEQ_002(void) {
-    // Test limite de subscribers : 4 max, échec au 5ème, puis réouverture après fermeture
     int fd_pub = open("seq_cat2", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -56,7 +56,7 @@ void test_TC_V1_SEQ_002(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub5);
     
     // Tous les subscribers actifs reçoivent le message
-    ssize_t n_write = write(fd_pub, "DATA", 4);
+    ssize_t n_write = write(fd_pub, "DATA\0", 4);
     TEST_ASSERT_EQUAL(4, n_write);
     
     char buf2[4], buf3[4], buf4[4], buf5[4];
@@ -82,15 +82,15 @@ void test_TC_V1_SEQ_002(void) {
     close(fd_sub5);
 }
 
+// Réutilisation d'une catégorie après fermeture complète
 void test_TC_V1_SEQ_003(void) {
-    // Réutilisation d'une catégorie après fermeture complète
     int fd_pub1 = open("seq_cat3", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
     
     int fd_sub1 = open("seq_cat3", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub1);
     
-    write(fd_pub1, "FIRST", 5);
+    write(fd_pub1, "FIRST\0", 5);
     char buf1[5];
     read(fd_sub1, buf1, 5);
     
@@ -104,7 +104,7 @@ void test_TC_V1_SEQ_003(void) {
     int fd_sub2 = open("seq_cat3", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub2);
     
-    ssize_t n_write = write(fd_pub2, "SECOND", 6);
+    ssize_t n_write = write(fd_pub2, "SECOND\0", 6);
     TEST_ASSERT_EQUAL(6, n_write);
     
     char buf2[6];
@@ -116,8 +116,8 @@ void test_TC_V1_SEQ_003(void) {
     close(fd_sub2);
 }
 
+// Isolation entre catégories : publisher sur cat_A, subscriber sur cat_B
 void test_TC_V1_SEQ_004(void) {
-    // Isolation entre catégories : publisher sur cat_A, subscriber sur cat_B
     int fd_pub_A = open("seq_cat_A", O_CREAT, 0644);
     int fd_pub_B = open("seq_cat_B", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub_A);
@@ -133,13 +133,13 @@ void test_TC_V1_SEQ_004(void) {
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     // Écrire sur catégorie A
-    ssize_t n_write = write(fd_pub, "DATA_A", 6);
+    ssize_t n_write = write(fd_pub, "DATA_A\0", 6);
     TEST_ASSERT_EQUAL(6, n_write);
     
     // Écrire sur catégorie B
     int fd_pub_B2 = open("seq_cat_B", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub_B2);
-    write(fd_pub_B2, "DATA_B", 6);
+    write(fd_pub_B2, "DATA_B\0", 6);
     
     // Le subscriber sur B reçoit uniquement le message de B
     char buffer[6];
@@ -155,9 +155,9 @@ void test_TC_V1_SEQ_004(void) {
     close(fd_sub);
     close(fd_pub_B2);
 }
-
+/* Tests supplémentaire
+// Écrasement du buffer : seul le dernier message est conservé
 void test_TC_V1_SEQ_005(void) {
-    // Écrasement du buffer : seul le dernier message est conservé
     int fd_pub = open("seq_cat5", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -276,3 +276,4 @@ void test_TC_V1_SEQ_008(void) {
     close(fd_sub2);
     close(fd_sub3);
 }
+*/

@@ -177,8 +177,7 @@ int write(int p_fd, char* p_message, int p_size)
         errno = EINVAL;
         return -1;
     }
-    strncpy(cat->last_msg, p_message, p_size);
-    cat->last_msg[p_size] = '\0';
+    memcpy(cat->last_msg, p_message, p_size);
     
     cat->last_msg_size = p_size;
     

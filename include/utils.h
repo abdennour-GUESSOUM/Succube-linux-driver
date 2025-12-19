@@ -13,7 +13,7 @@
 #define MAX_CATEGORIES 64
 #define MAX_SUBSCRIBERS 4
 #define MAX_FD 256
-#define MAX_MSG_SIZE 1024
+#define MAX_MSG_SIZE 1023
 
 typedef struct category {
     char name[64];

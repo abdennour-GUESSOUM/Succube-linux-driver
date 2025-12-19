@@ -6,15 +6,15 @@
 
 /* CAS NOMINAUX */
 
+// Création d'une nouvelle catégorie
 void test_TC_V1_OPEN_001(void) {
-    // Création d'une nouvelle catégorie
     int fd = open("test_cat1", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     close(fd);
 }
 
+// Ouverture subscriber après création catégorie
 void test_TC_V1_OPEN_002(void) {
-    // Ouverture subscriber après création catégorie
     int fd_pub = open("test_cat2", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -25,8 +25,8 @@ void test_TC_V1_OPEN_002(void) {
     close(fd_sub);
 }
 
+// Ouverture publisher après création catégorie
 void test_TC_V1_OPEN_003(void) {
-    // Ouverture publisher après création catégorie
     int fd_create = open("test_cat3", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
     close(fd_create);
@@ -36,8 +36,8 @@ void test_TC_V1_OPEN_003(void) {
     close(fd_pub);
 }
 
+// Test: UN SEUL processus peut ouvrir plusieurs FDs simultanément
 void test_TC_V1_OPEN_004(void) {
-    // Test: UN SEUL processus peut ouvrir plusieurs FDs simultanément
     int fd_pub = open("test_cat4", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
 
@@ -58,38 +58,31 @@ void test_TC_V1_OPEN_004(void) {
     close(fd_sub4);
 }
 
+// Création de plusieurs catégories distinctes et lecture depuis plusieurs catégories
 void test_TC_V1_OPEN_005(void) {
-    // Création de plusieurs catégories distinctes
     int fd1 = open("cat_A", O_CREAT, 0644);
     int fd2 = open("cat_B", O_CREAT, 0644);
-    int fd3 = open("cat_C", O_CREAT, 0644);
     
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd1);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd2);
+   
+
+    int fd3 = open("cat_A", O_RDONLY, 0644);
+    int fd4 = open("cat_B", O_RDONLY, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd3);
-    
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd4);
+
     close(fd1);
     close(fd2);
     close(fd3);
+    close(fd4);
 }
 
-void test_TC_V1_OPEN_006(void) {
-    // Test unicité du publisher par catégorie
-    int fd_pub1 = open("unique_pub", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
-    
-    // Tenter d'ouvrir un second publisher sur la même catégorie
-    int fd_pub2 = open("unique_pub", O_WRONLY, 0);
-    TEST_ASSERT_EQUAL(-1, fd_pub2);
-    TEST_ASSERT_EQUAL(EBUSY, errno);
-    
-    close(fd_pub1);
-}
 
 /* GESTION D'ERREURS */
 
+// Tentative de recréation d'une catégorie existante
 void test_TC_V1_OPEN_E001(void) {
-    // Tentative de recréation d'une catégorie existante
     int fd1 = open("test_dup", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd1);
     
@@ -100,22 +93,22 @@ void test_TC_V1_OPEN_E001(void) {
     close(fd1);
 }
 
+// Ouverture subscriber sur catégorie inexistante
 void test_TC_V1_OPEN_E002(void) {
-    // Ouverture subscriber sur catégorie inexistante
     int fd = open("inexistante_read", O_RDONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(ENOENT, errno);
 }
 
+// Ouverture publisher sur catégorie inexistante
 void test_TC_V1_OPEN_E003(void) {
-    // Ouverture publisher sur catégorie inexistante
     int fd = open("inexistante_write", O_WRONLY, 0);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(ENOENT, errno);
 }
 
+// Tentative d'ouverture avec flag O_RDWR (non supporté)
 void test_TC_V1_OPEN_E004(void) {
-    // Tentative d'ouverture avec flag O_RDWR (non supporté)
     int fd_create = open("test_rdwr", O_CREAT, 0644);
     close(fd_create);
     
@@ -124,8 +117,8 @@ void test_TC_V1_OPEN_E004(void) {
     TEST_ASSERT_EQUAL(EINVAL, errno);
 }
 
+// Tentative d'ouverture avec flag non supporté (O_APPEND)
 void test_TC_V1_OPEN_E005(void) {
-    // Tentative d'ouverture avec flag non supporté (O_APPEND)
     int fd_create = open("test_append", O_CREAT, 0644);
     close(fd_create);
     
@@ -133,6 +126,8 @@ void test_TC_V1_OPEN_E005(void) {
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(EINVAL, errno);
 }
+
+// Test des combinaisons invalide
 void test_TC_V1_OPEN_E006(void) {
     int fd;
 
@@ -158,8 +153,8 @@ void test_TC_V1_OPEN_E006(void) {
 
 }
 
+// Dépassement de la limite de subscribers (MAX_SUBSCRIBERS = 4)
 void test_TC_V1_OPEN_E007(void) {
-    // Dépassement de la limite de subscribers (MAX_SUBSCRIBERS = 4)
     int fd_pub = open("test_limit", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
@@ -184,15 +179,15 @@ void test_TC_V1_OPEN_E007(void) {
 
 /* ROBUSTESSE */
 
+// Nom de catégorie NULL
 void test_TC_V1_OPEN_E008(void) {
-    // Nom de catégorie NULL
     int fd = open(NULL, O_CREAT, 0644);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(EINVAL, errno);
 }
 
+// Nom de catégorie trop long (> 64 caractères)
 void test_TC_V1_OPEN_E009(void) {
-    // Nom de catégorie trop long (> 64 caractères)
     char long_name[66];
     memset(long_name, 'A', 65);
     long_name[65] = '\0';
@@ -200,6 +195,19 @@ void test_TC_V1_OPEN_E009(void) {
     int fd = open(long_name, O_CREAT, 0644);
     TEST_ASSERT_EQUAL(-1, fd);
     TEST_ASSERT_EQUAL(ENAMETOOLONG, errno);
+}
+
+// Test unicité du publisher par catégorie
+void test_TC_V1_OPEN_E010(void) {
+    int fd_pub1 = open("unique_pub", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
+    
+    // Tenter d'ouvrir un second publisher sur la même catégorie
+    int fd_pub2 = open("unique_pub", O_WRONLY, 0);
+    TEST_ASSERT_EQUAL(-1, fd_pub2);
+    TEST_ASSERT_EQUAL(EBUSY, errno);
+    
+    close(fd_pub1);
 }
 
 /* CAS LIMITES - SUPPRIMÉ */

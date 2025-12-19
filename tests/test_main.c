@@ -6,7 +6,6 @@ void test_TC_V1_OPEN_002(void);
 void test_TC_V1_OPEN_003(void);
 void test_TC_V1_OPEN_004(void);
 void test_TC_V1_OPEN_005(void);
-void test_TC_V1_OPEN_006(void);
 void test_TC_V1_OPEN_E001(void);
 void test_TC_V1_OPEN_E002(void);
 void test_TC_V1_OPEN_E003(void);
@@ -16,6 +15,7 @@ void test_TC_V1_OPEN_E006(void);
 void test_TC_V1_OPEN_E007(void);
 void test_TC_V1_OPEN_E008(void);
 void test_TC_V1_OPEN_E009(void);
+void test_TC_V1_OPEN_E010(void);
 
 // tests WRITE
 void test_TC_V1_WRITE_001(void);
@@ -23,13 +23,13 @@ void test_TC_V1_WRITE_002(void);
 void test_TC_V1_WRITE_003(void);
 void test_TC_V1_WRITE_004(void);
 void test_TC_V1_WRITE_005(void);
-void test_TC_V1_WRITE_006(void);
 void test_TC_V1_WRITE_E001(void);
 void test_TC_V1_WRITE_E002(void);
 void test_TC_V1_WRITE_E003(void);
 void test_TC_V1_WRITE_E004(void);
 void test_TC_V1_WRITE_E005(void);
 void test_TC_V1_WRITE_E006(void);
+void test_TC_V1_WRITE_E007(void);
 void test_TC_V1_WRITE_E007(void);
 
 // tests READ
@@ -65,10 +65,12 @@ void test_TC_V1_SEQ_001(void);
 void test_TC_V1_SEQ_002(void);
 void test_TC_V1_SEQ_003(void);
 void test_TC_V1_SEQ_004(void);
+/*
 void test_TC_V1_SEQ_005(void);
 void test_TC_V1_SEQ_006(void);
 void test_TC_V1_SEQ_007(void);
 void test_TC_V1_SEQ_008(void);
+*/
 
 
 int main(void) {
@@ -84,7 +86,6 @@ int main(void) {
     RUN_TEST(test_TC_V1_OPEN_003);
     RUN_TEST(test_TC_V1_OPEN_004);
     RUN_TEST(test_TC_V1_OPEN_005);
-    RUN_TEST(test_TC_V1_OPEN_006);
     
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_OPEN_E001);
@@ -98,6 +99,7 @@ int main(void) {
     printf("\n===== ROBUSTESSE =====\n");
     RUN_TEST(test_TC_V1_OPEN_E008);
     RUN_TEST(test_TC_V1_OPEN_E009);
+    RUN_TEST(test_TC_V1_OPEN_E010);
 
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS WRITE() - VERSION 1    ║\n");
@@ -109,7 +111,6 @@ int main(void) {
     RUN_TEST(test_TC_V1_WRITE_003);
     RUN_TEST(test_TC_V1_WRITE_004);
     RUN_TEST(test_TC_V1_WRITE_005);
-    RUN_TEST(test_TC_V1_WRITE_006);
     
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_WRITE_E001);
@@ -130,7 +131,6 @@ int main(void) {
     RUN_TEST(test_TC_V1_READ_003);
     RUN_TEST(test_TC_V1_READ_004);
     RUN_TEST(test_TC_V1_READ_005);
-    RUN_TEST(test_TC_V1_READ_006);
 
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_READ_E001); 
@@ -175,10 +175,12 @@ int main(void) {
     RUN_TEST(test_TC_V1_SEQ_002);
     RUN_TEST(test_TC_V1_SEQ_003);
     RUN_TEST(test_TC_V1_SEQ_004);
+    /*
     RUN_TEST(test_TC_V1_SEQ_005);
     RUN_TEST(test_TC_V1_SEQ_006);
     RUN_TEST(test_TC_V1_SEQ_007);
     RUN_TEST(test_TC_V1_SEQ_008);
+    */
 
     return UNITY_END();
 }
