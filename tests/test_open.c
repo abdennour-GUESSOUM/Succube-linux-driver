@@ -134,7 +134,7 @@ void test_TC_V1_OPEN_E005(void) {
 }*/
 
 // Dépassement de la limite de subscribers (MAX_SUBSCRIBERS = 10)
-void test_TC_V1_OPEN_E007(void) {
+void test_TC_V1_OPEN_E006(void) {
     int fd_pub = open("/dev/succube16", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     

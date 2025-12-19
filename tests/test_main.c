@@ -12,8 +12,7 @@ void test_TC_V1_OPEN_E002(void);
 void test_TC_V1_OPEN_E003(void);
 void test_TC_V1_OPEN_E004(void);
 void test_TC_V1_OPEN_E005(void);
-//void test_TC_V1_OPEN_E006(void);
-void test_TC_V1_OPEN_E007(void);
+void test_TC_V1_OPEN_E006(void);
 
 // tests WRITE V1
 void test_TC_V1_WRITE_001(void);
@@ -111,8 +110,7 @@ int main(void) {
     RUN_TEST(test_TC_V1_OPEN_E003);
     RUN_TEST(test_TC_V1_OPEN_E004);
     RUN_TEST(test_TC_V1_OPEN_E005);
-    //RUN_TEST(test_TC_V1_OPEN_E006);
-    RUN_TEST(test_TC_V1_OPEN_E007);
+    RUN_TEST(test_TC_V1_OPEN_E006);
     
     
     printf("\n╔═══════════════════════════════╗\n");

@@ -15,6 +15,8 @@
 // Écriture d'un message simple
 void test_TC_V1_WRITE_001(void) {
     int fd_create = open("/dev/succube17", O_CREAT | O_WRONLY, 0644);
+    //int fd_create = open("/dev/succube17", O_CREAT, 0644);
+
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
     //close(fd_create);
     
