@@ -21,7 +21,7 @@
 #define DRIVER_NAME "succube"
 #define CLASS_NAME  "succube"
 
-#define MAX_CATEGORIES 100
+#define MAX_CATEGORIES 120
 
 //TODO 
 //Gerer les pmods 
