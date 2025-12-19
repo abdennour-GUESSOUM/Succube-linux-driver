@@ -23,11 +23,6 @@
 
 #define MAX_CATEGORIES 100
 
-//TODO 
-//Gerer les pmods 
-//Verifier le cas de O_WRONLY | O_RDONLY
-//containerof----------------DONE
-// Faire un shell pour la conpilation où on peut modifier le MAX_CATEGORIES
 
 /* =======================
  * Structure catégorie (canal)
