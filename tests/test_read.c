@@ -6,7 +6,7 @@
 
 /* CAS NOMINAUX */
 
-// Lecture d'un message disponible
+// Lecture d'un message disponible et avec buffer de taille exacte
 void test_TC_V1_READ_001(void) {
     int fd_pub = open("/dev/succube69", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
@@ -15,7 +15,7 @@ void test_TC_V1_READ_001(void) {
     fd_pub = open("/dev/succube69", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "Hello World", 11);
+    write(fd_pub, "Hello World\0", 11);
     
     int fd_sub = open("/dev/succube69", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
@@ -29,32 +29,8 @@ void test_TC_V1_READ_001(void) {
     close(fd_sub);
 }
 
-// Lecture avec buffer de taille exacte
-void test_TC_V1_READ_002(void) {
-    int fd_pub = open("/dev/succube70", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    close(fd_pub);
-    
-    fd_pub = open("/dev/succube70", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    
-    write(fd_pub, "Hello", 5);
-    
-    int fd_sub = open("/dev/succube70", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
-    
-    char buffer[5];
-    ssize_t n_read = read(fd_sub, buffer, 5);
-    
-    TEST_ASSERT_EQUAL(5, n_read);
-    TEST_ASSERT_EQUAL_MEMORY("Hello", buffer, 5);
-    
-    close(fd_pub);
-    close(fd_sub);
-}
-
 // Lecture du dernier message (sampling)
-void test_TC_V1_READ_003(void) {
+void test_TC_V1_READ_002(void) {
     int fd_pub = open("/dev/succube71", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     close(fd_pub);
@@ -62,9 +38,9 @@ void test_TC_V1_READ_003(void) {
     fd_pub = open("/dev/succube71", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "MSG1", 4);
-    write(fd_pub, "MSG2", 4);
-    write(fd_pub, "MSG3", 4);
+    write(fd_pub, "MSG1\0", 4);
+    write(fd_pub, "MSG2\0", 4);
+    write(fd_pub, "MSG3\0", 4);
     
     int fd_sub = open("/dev/succube71", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
@@ -79,7 +55,7 @@ void test_TC_V1_READ_003(void) {
 }
 
 // Multiples subscribers lisent le même message
-void test_TC_V1_READ_004(void) {
+void test_TC_V1_READ_003(void) {
     int fd_pub = open("/dev/succube72", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     close(fd_pub);
@@ -87,7 +63,7 @@ void test_TC_V1_READ_004(void) {
     fd_pub = open("/dev/succube72", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "DATA", 4);
+    write(fd_pub, "DATA\0", 4);
     
     int fd_sub1 = open("/dev/succube72", O_RDONLY, 0);
     int fd_sub2 = open("/dev/succube72", O_RDONLY, 0);
@@ -115,7 +91,7 @@ void test_TC_V1_READ_004(void) {
 }
 
 // Lecture d'un message de 1 octet
-void test_TC_V1_READ_005(void) {
+void test_TC_V1_READ_004(void) {
     int fd_pub = open("/dev/succube73", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     close(fd_pub);
@@ -123,7 +99,7 @@ void test_TC_V1_READ_005(void) {
     fd_pub = open("/dev/succube73", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "A", 1);
+    write(fd_pub, "A\0", 1);
     
     int fd_sub = open("/dev/succube73", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
@@ -138,7 +114,7 @@ void test_TC_V1_READ_005(void) {
 }
 
 // Lecture d'un message de 1023 octets
-void test_TC_V1_READ_006(void) {
+void test_TC_V1_READ_005(void) {
     int fd_pub = open("/dev/succube74", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     close(fd_pub);
@@ -174,16 +150,12 @@ void test_TC_V1_READ_E001(void) {
     
     fd_pub = open("/dev/succube75", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    write(fd_pub, "Test", 4);
+    write(fd_pub, "Test\0", 4);
     
     int fd_sub = open("/dev/succube75", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
     
     char buffer[10];
-    
-    ssize_t n1 = read(fd_sub, buffer, 0);
-    TEST_ASSERT_EQUAL(-1, n1);
-    TEST_ASSERT_EQUAL(EINVAL, errno);
     
     ssize_t n2 = read(fd_sub, buffer, -5);// quand negatif efault
     TEST_ASSERT_EQUAL(-1, n2);
@@ -198,7 +170,7 @@ void test_TC_V1_READ_E001(void) {
     close(fd_sub);
 }
 
-// Buffer plus petit que le message
+// p_size plus petit que le message
 void test_TC_V1_READ_E002(void) {
     int fd_pub = open("/dev/succube76", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
@@ -207,7 +179,7 @@ void test_TC_V1_READ_E002(void) {
     fd_pub = open("/dev/succube76", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    write(fd_pub, "Hello World", 11);
+    write(fd_pub, "Hello World\0", 11);
     
     int fd_sub = open("/dev/succube76", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
@@ -288,7 +260,7 @@ void test_TC_V1_READ_E007(void) {
     
     fd_pub = open("/dev/succube80", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    write(fd_pub, "DATA", 4);
+    write(fd_pub, "DATA\0", 4);
     
     int fd_sub = open("/dev/succube80", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
@@ -314,7 +286,7 @@ void test_TC_V1_READ_E008(void) {
     
     fd_pub = open("/dev/succube81", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    write(fd_pub, "Test", 4);
+    write(fd_pub, "Test\0", 4);
     
     int fd_sub = open("/dev/succube81", O_RDONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);

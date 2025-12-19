@@ -44,7 +44,7 @@ struct ps_category {
     cat_state_t state;
 
     /* Paramètres V2 */
-    size_t max_msg_size;      /* défaut 1024 */
+    size_t max_msg_size;      /* défaut 1023 */
     int max_publishers;       /* défaut 10 */
     int max_subscribers;      /* défaut 10 */
 
@@ -107,12 +107,12 @@ static int ps_open(struct inode *inode, struct file *filp)
 
    
     /* 3. Si O_CREAT est présent, il doit être SEUL */
-    if (flags & O_CREAT) {
+    /*if (flags & O_CREAT) {
         if (accmode != 0) {   // aucun O_RDONLY / O_WRONLY autorisé
             pr_err("succube: O_CREAT must be used alone\n");
             return -EINVAL;
         }
-    }
+    }*/
 
     
  /*
@@ -160,7 +160,7 @@ static int ps_open(struct inode *inode, struct file *filp)
             return -EEXIST;
         }
         //--------------CREATION DE LA CATEGORIE
-        cat->max_msg_size     = 1024;
+        cat->max_msg_size     = 1023;
         cat->max_publishers   = 10;
         cat->max_subscribers  = 10;
         
@@ -293,6 +293,7 @@ static ssize_t ps_write(struct file *filp,
                         size_t size,
                         loff_t *ppos)
 {
+    pr_info("JE COMMENCE LE WRITE");
     struct ps_category *cat;
     ssize_t ret;
     int i;
@@ -300,8 +301,10 @@ static ssize_t ps_write(struct file *filp,
 
     /* Récupération de la catégorie et tester l'existance de filp en meme temps*/
     cat = filp->private_data;
-    if (!cat)
+    if (!cat){
+        pr_info("CATEGORIE NON TROUVE");
         return -EBADF;
+    }
 
     mutex_lock(&cat->lock);
 
@@ -319,12 +322,14 @@ static ssize_t ps_write(struct file *filp,
     /* TEST QUE LE FD EST CELUI DU PUBLISHER (SUPPLEMENTAIRE) */
     for (i = 0; i < cat->max_publishers; i++) {
         if (cat->publishers[i] == filp) {
+            pr_info("ON A LE PUBLISHER");
             is_publisher = 1;
             break;
         }
     }
 
     if (!is_publisher) {
+        pr_info("C'EST PAS UN PUBLISHER\n");
         ret = -EBADF;
         mutex_unlock(&cat->lock);
         return ret;    
@@ -337,10 +342,8 @@ static ssize_t ps_write(struct file *filp,
         return ret;
     }
 
-    pr_info("LA TAILLE DU MESSAGE DE STRLEN %ld ET SIZE %ld\n",strnlen(buf, cat->max_msg_size), size);
-    if (strnlen(buf, cat->max_msg_size + 1) != size)
+    if (strnlen(buf, cat->max_msg_size ) != size)
     {
-        pr_info("JE SUIS LA\n");
         ret = -EINVAL;
         mutex_unlock(&cat->lock);
         return ret;

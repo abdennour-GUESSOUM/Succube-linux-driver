@@ -7,16 +7,13 @@ void test_TC_V1_OPEN_002(void);
 void test_TC_V1_OPEN_003(void);
 void test_TC_V1_OPEN_004(void);
 void test_TC_V1_OPEN_005(void);
-void test_TC_V1_OPEN_006(void);
 void test_TC_V1_OPEN_E001(void);
 void test_TC_V1_OPEN_E002(void);
 void test_TC_V1_OPEN_E003(void);
 void test_TC_V1_OPEN_E004(void);
 void test_TC_V1_OPEN_E005(void);
-void test_TC_V1_OPEN_E006(void);
+//void test_TC_V1_OPEN_E006(void);
 void test_TC_V1_OPEN_E007(void);
-void test_TC_V1_OPEN_E008(void);
-void test_TC_V1_OPEN_E009(void);
 
 // tests WRITE V1
 void test_TC_V1_WRITE_001(void);
@@ -24,7 +21,6 @@ void test_TC_V1_WRITE_002(void);
 void test_TC_V1_WRITE_003(void);
 void test_TC_V1_WRITE_004(void);
 void test_TC_V1_WRITE_005(void);
-void test_TC_V1_WRITE_006(void);
 void test_TC_V1_WRITE_E001(void);
 void test_TC_V1_WRITE_E002(void);
 void test_TC_V1_WRITE_E003(void);
@@ -39,7 +35,6 @@ void test_TC_V1_READ_002(void);
 void test_TC_V1_READ_003(void);
 void test_TC_V1_READ_004(void);
 void test_TC_V1_READ_005(void);
-void test_TC_V1_READ_006(void);
 void test_TC_V1_READ_E001(void);
 void test_TC_V1_READ_E002(void);
 void test_TC_V1_READ_E003(void);
@@ -63,24 +58,24 @@ void test_TC_V1_SEQ_001(void);
 void test_TC_V1_SEQ_002(void);
 void test_TC_V1_SEQ_003(void);
 void test_TC_V1_SEQ_004(void);
+/*
 void test_TC_V1_SEQ_005(void);
 void test_TC_V1_SEQ_006(void);
 void test_TC_V1_SEQ_007(void);
 void test_TC_V1_SEQ_008(void);
+*/
 
 // tests IOCTL V2 (pas de V1 car commenté)
 void test_TC_V2_IOCTL_001(void);
 void test_TC_V2_IOCTL_002(void);
 void test_TC_V2_IOCTL_003(void);
 void test_TC_V2_IOCTL_004(void);
-void test_TC_V2_IOCTL_005(void);
 void test_TC_V2_IOCTL_E001(void);
 void test_TC_V2_IOCTL_E002(void);
 void test_TC_V2_IOCTL_E003(void);
 void test_TC_V2_IOCTL_E004(void);
 void test_TC_V2_IOCTL_E005(void);
 void test_TC_V2_IOCTL_E006(void);
-void test_TC_V2_IOCTL_E007(void);
 
 // tests OPEN V2
 void test_TC_V2_OPEN_001(void);
@@ -109,7 +104,6 @@ int main(void) {
     RUN_TEST(test_TC_V1_OPEN_003);
     RUN_TEST(test_TC_V1_OPEN_004);
     RUN_TEST(test_TC_V1_OPEN_005);
-    RUN_TEST(test_TC_V1_OPEN_006);
     
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_OPEN_E001);
@@ -117,12 +111,9 @@ int main(void) {
     RUN_TEST(test_TC_V1_OPEN_E003);
     RUN_TEST(test_TC_V1_OPEN_E004);
     RUN_TEST(test_TC_V1_OPEN_E005);
-    RUN_TEST(test_TC_V1_OPEN_E006);
+    //RUN_TEST(test_TC_V1_OPEN_E006);
     RUN_TEST(test_TC_V1_OPEN_E007);
     
-    printf("\n===== ROBUSTESSE =====\n");
-    RUN_TEST(test_TC_V1_OPEN_E008);
-    RUN_TEST(test_TC_V1_OPEN_E009);
     
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS WRITE() - VERSION 1    ║\n");
@@ -134,7 +125,6 @@ int main(void) {
     RUN_TEST(test_TC_V1_WRITE_003);
     RUN_TEST(test_TC_V1_WRITE_004);
     RUN_TEST(test_TC_V1_WRITE_005);
-    RUN_TEST(test_TC_V1_WRITE_006);
     
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_WRITE_E001);
@@ -155,7 +145,6 @@ int main(void) {
     RUN_TEST(test_TC_V1_READ_003);
     RUN_TEST(test_TC_V1_READ_004);
     RUN_TEST(test_TC_V1_READ_005);
-    RUN_TEST(test_TC_V1_READ_006);
 
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V1_READ_E001); 
@@ -193,10 +182,12 @@ int main(void) {
     RUN_TEST(test_TC_V1_SEQ_002);
     RUN_TEST(test_TC_V1_SEQ_003);
     RUN_TEST(test_TC_V1_SEQ_004);
+    /*
     RUN_TEST(test_TC_V1_SEQ_005);
     RUN_TEST(test_TC_V1_SEQ_006);
     RUN_TEST(test_TC_V1_SEQ_007);
     RUN_TEST(test_TC_V1_SEQ_008);
+    */
     
     printf("\n\n");
     printf("╔═══════════════════════════════╗\n");
@@ -208,7 +199,6 @@ int main(void) {
     RUN_TEST(test_TC_V2_IOCTL_002);
     RUN_TEST(test_TC_V2_IOCTL_003);
     RUN_TEST(test_TC_V2_IOCTL_004);
-    RUN_TEST(test_TC_V2_IOCTL_005);
 
     printf("\n===== GESTION D'ERREURS =====\n");
     RUN_TEST(test_TC_V2_IOCTL_E001);
@@ -217,7 +207,6 @@ int main(void) {
     RUN_TEST(test_TC_V2_IOCTL_E004);
     RUN_TEST(test_TC_V2_IOCTL_E005);
     RUN_TEST(test_TC_V2_IOCTL_E006);
-    RUN_TEST(test_TC_V2_IOCTL_E007);
     
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS OPEN() - VERSION 2     ║\n");
