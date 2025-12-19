@@ -1,0 +1,1 @@
+cmd_/home/user/ADC/last_v3/src/pubsub_driver.ko := ld -r -m elf_x86_64  -z max-page-size=0x200000  --build-id  -T ./scripts/module-common.lds -o /home/user/ADC/last_v3/src/pubsub_driver.ko /home/user/ADC/last_v3/src/pubsub_driver.o /home/user/ADC/last_v3/src/pubsub_driver.mod.o;  true

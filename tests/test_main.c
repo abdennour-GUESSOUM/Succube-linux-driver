@@ -287,7 +287,7 @@ int main(void) {
     RUN_TEST(test_TC_V3_READ_003);
 
     printf("\n╔═══════════════════════════════╗\n");
-    printf("║  TESTS CLOSE() - VERSION 3     ║\n");
+    printf("║  TESTS CLOSE() - VERSION 3    ║\n");
     printf("╚═══════════════════════════════╝\n");
 
     printf("\n===== CAS NOMINAUX =====\n");
