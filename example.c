@@ -1,54 +1,65 @@
 #include <stdio.h>
 #include <string.h>
 #include "pubsub.h"
+#include <errno.h>
+
+#define CATEG "/dev/succube42"
 
 int main(void)
 {
-    int fd_pub;
-    int fd_sub;
-    char buffer[16];
-    int ret;
+    int fd_pub, fd_sub;
+    char *msg = "MSG";
+    char buffer[4] = {0};
 
-    printf("=== Exemple Succube V1 ===\n");
+    printf("=== Example : séquence simple Pub/Sub ===\n");
 
-    /* Création de la catégorie par le publisher */
-    fd_pub = open("example_cat", O_CREAT, 0644);
+    /* 1. Création de la catégorie */
+    printf("[1] Création de la catégorie %s...\n", CATEG);
+    fd_pub = open(CATEG, O_CREAT, 0644);
     if (fd_pub < 0) {
-        perror("open (publisher)");
+        perror("open (O_CREAT)");
+        return 1;
+    }
+    close(fd_pub);
+
+    /* 2. Ouverture publisher */
+    printf("[2] Ouverture du publisher...\n");
+    fd_pub = open(CATEG, O_WRONLY, 0);
+    if (fd_pub < 0) {
+        perror("open publisher");
         return 1;
     }
 
-    printf("Publisher : catégorie créée\n");
-
-    /* Écriture d’un message */
-    ret = write(fd_pub, "HELLO", 5);
-    if (ret < 0) {
-        perror("write");
-        return 1;
-    }
-
-    printf("Publisher : message écrit\n");
-
-    /* Ouverture de la catégorie par un subscriber */
-    fd_sub = open("example_cat", O_RDONLY, 0);
+    /* 3. Ouverture subscriber */
+    printf("[3] Ouverture du subscriber...\n");
+    fd_sub = open(CATEG, O_RDONLY, 0);
     if (fd_sub < 0) {
-        perror("open (subscriber)");
+        perror("open subscriber");
+        close(fd_pub);
         return 1;
     }
 
-    printf("Subscriber : catégorie ouverte\n");
+    /* 4. Écriture */
+    printf("[4] Écriture du message : \"%s\"\n", msg);
+    ssize_t w = write(fd_pub, msg, strlen(msg));
+    if (w < 0) {
+        perror("write");
+        goto cleanup;
+    }
+    printf("    -> %zd octets écrits\n", w);
 
-    /* Lecture du message */
-    ret = read(fd_sub, buffer, 5);
-    if (ret < 0) {
+    /* 5. Lecture */
+    printf("[5] Lecture du message...\n");
+    ssize_t r = read(fd_sub, buffer, strlen(msg));
+    if (r < 0) {
         perror("read");
-        return 1;
+        goto cleanup;
     }
+    printf("    -> %zd octets lus : \"%s\"\n", r, buffer);
 
-    buffer[ret] = '\0';  // pour affichage uniquement
-    printf("Subscriber : message lu = \"%s\"\n", buffer);
-
-    /* Fermeture */
+cleanup:
+    /* 6. Nettoyage */
+    printf("[6] Fermeture des descripteurs\n");
     close(fd_sub);
     close(fd_pub);
 
