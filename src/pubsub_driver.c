@@ -293,12 +293,12 @@ static ssize_t ps_write(struct file *filp,
                         size_t size,
                         loff_t *ppos)
 {
-    pr_info("JE COMMENCE LE WRITE");
     struct ps_category *cat;
     ssize_t ret;
     int i;
     int is_publisher = 0;
-
+    
+    //pr_info("JE COMMENCE LE WRITE");
     /* Récupération de la catégorie et tester l'existance de filp en meme temps*/
     cat = filp->private_data;
     if (!cat){
