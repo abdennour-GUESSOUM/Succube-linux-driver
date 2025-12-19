@@ -10,7 +10,6 @@ void test_TC_V1_CLOSE_001(void) {
     int fd_pub1 = open("/dev/succube64", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
     close(fd_pub1);
-    
 
     fd_pub1 = open("/dev/succube64", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);

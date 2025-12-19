@@ -77,7 +77,7 @@ void test_TC_V1_WRITE_004(void) {
     
     char buffer[1024];
     memset(buffer, 'A', 1023);
-    buffer[1023] = "\0";
+    buffer[1023] = '\0';
     
     TEST_ASSERT_EQUAL(1023, write(fd_pub, buffer, 1023));
     
@@ -123,20 +123,16 @@ void test_TC_V1_WRITE_005(void) {
 void test_TC_V1_WRITE_E001(void) {
     int fd_create = open("/dev/succube23", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    //printf("valeur create catégorie %d\n",fd_create);
     close(fd_create);
     
     int fd_pub = open("/dev/succube23", O_WRONLY, 0);
-    //printf("valeur create catégorie %d\n",fd_pub);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
     TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test\0", 0));
     TEST_ASSERT_EQUAL(EINVAL, errno);
-    //printf("%d\n",errno);
     
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test\0", -10)); //A VERIFIER DANS LE CODE SI ON TEST BIEN DES TAILLE NEGATIF DE MSG
-    TEST_ASSERT_EQUAL(EFAULT, errno);//ICI MARCHE AVEC EFAULT MAIS PAS EINVAL COMME PREVU 
-    //printf("%d\n",errno);
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test\0", -10)); 
+    TEST_ASSERT_EQUAL(EFAULT, errno);
     close(fd_pub);
 }
 

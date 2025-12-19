@@ -204,7 +204,6 @@ int main(void) {
     RUN_TEST(test_TC_V2_IOCTL_E003);
     RUN_TEST(test_TC_V2_IOCTL_E004);
     RUN_TEST(test_TC_V2_IOCTL_E005);
-    RUN_TEST(test_TC_V2_IOCTL_E006);
     
     printf("\n╔═══════════════════════════════╗\n");
     printf("║  TESTS OPEN() - VERSION 2     ║\n");

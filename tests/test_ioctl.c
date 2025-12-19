@@ -129,7 +129,7 @@ void test_TC_V2_IOCTL_E002(void) {
     close(fd1);
 }
 
-//ioctl avec valeur négative
+//ioctl avec valeur < 1
 void test_TC_V2_IOCTL_E003(void) {
     int fd = open("/dev/succube37", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
@@ -141,20 +141,9 @@ void test_TC_V2_IOCTL_E003(void) {
     close(fd);
 }
 
-//ioctl avec valeur négative
-void test_TC_V2_IOCTL_E004(void) {
-    int fd = open("/dev/succube38", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
-    
-    int ret = ioctl(fd, PS_MSGSIZE, 0);
-    TEST_ASSERT_EQUAL(-1, ret);
-    TEST_ASSERT_EQUAL(EINVAL, errno);
-    
-    close(fd);
-}
 
 //ioctl avec commande inconnue
-void test_TC_V2_IOCTL_E005(void) {
+void test_TC_V2_IOCTL_E004(void) {
     int fd = open("/dev/succube39", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
     
@@ -166,7 +155,7 @@ void test_TC_V2_IOCTL_E005(void) {
 }
 
 //ioctl avec fd invalide
-void test_TC_V2_IOCTL_E006(void) {
+void test_TC_V2_IOCTL_E005(void) {
     int ret = ioctl(-1, PS_MSGSIZE, 2048);
     TEST_ASSERT_EQUAL(-1, ret);
     TEST_ASSERT_EQUAL(EBADF, errno);
