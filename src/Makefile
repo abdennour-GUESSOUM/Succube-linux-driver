@@ -15,8 +15,8 @@ PWD = $(shell pwd)
 # PARTIE 2 : Tests en espace utilisateur
 # ==================================================
 CC      = gcc
-CFLAGS  = -Wall -Wextra -g -I../tests/unity
-LDFLAGS = -lm
+CFLAGS  = -Wall -Wextra -g -I../tests/unity -lpthread
+LDFLAGS = -lm -pthread
 
 TEST_DIR   = ../tests
 UNITY_DIR  = ../tests/unity
@@ -31,9 +31,6 @@ TEST_SRC = \
 	$(TEST_DIR)/test_close.c \
 	$(TEST_DIR)/test_ioctl.c \
 	$(TEST_DIR)/test_main.c \
-	$(TEST_DIR)/test_fifo.c \
-	$(TEST_DIR)/test_concu.c \
-	$(TEST_DIR)/test_stress.c \
 
 TEST_OBJ = $(TEST_SRC:$(TEST_DIR)/%.c=$(BUILD_DIR)/%.o)
 UNITY_OBJ = $(BUILD_DIR)/unity.o

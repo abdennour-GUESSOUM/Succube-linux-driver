@@ -44,7 +44,7 @@ struct ps_category {
     cat_state_t state;
 
     /* Paramètres V2 */
-    size_t max_msg_size;      /* défaut 1024 */
+    size_t max_msg_size;      /* défaut 1023 */
     int max_publishers;       /* défaut 10 */
     int max_subscribers;      /* défaut 10 */
 
@@ -121,14 +121,14 @@ static int ps_open(struct inode *inode, struct file *filp)
         return -EINVAL;
     }
 
-   
-    /* 3. Si O_CREAT est présent, il doit être SEUL */
+   /*
+    // 3. Si O_CREAT est présent, il doit être SEUL 
     if (flags & O_CREAT) {
         if (accmode != 0) {   // aucun O_RDONLY / O_WRONLY autorisé
             pr_err("succube: O_CREAT must be used alone\n");
             return -EINVAL;
         }
-    }
+    }*/
 
     
  /*
@@ -176,7 +176,7 @@ static int ps_open(struct inode *inode, struct file *filp)
             return -EEXIST;
         }
         //--------------CREATION DE LA CATEGORIE
-        cat->max_msg_size     = 1024;
+        cat->max_msg_size     = 1023;
         cat->max_publishers   = 10;
         cat->max_subscribers  = 10;
         
@@ -311,7 +311,6 @@ static ssize_t ps_write(struct file *filp,
                         loff_t *ppos)
 {
     struct ps_category *cat;
-    char * tmp;
     ssize_t ret;
     int i;
     int is_publisher = 0;
@@ -357,6 +356,14 @@ static ssize_t ps_write(struct file *filp,
         return ret;
     }
 
+    
+    if (strnlen(buf, cat->max_msg_size ) != size)
+    {
+        ret = -EINVAL;
+        mutex_unlock(&cat->lock);
+        return ret;
+    }
+
     /* Allocation du message FIFO */
     msg = kmalloc(sizeof(struct ps_msg), GFP_KERNEL);
     if (!msg) {
@@ -365,48 +372,22 @@ static ssize_t ps_write(struct file *filp,
     }
 
     
-    msg->data = kmalloc(size + 1, GFP_KERNEL);
+    msg->data = kmalloc(size, GFP_KERNEL);
     if (!msg->data) {
         kfree(msg);
         mutex_unlock(&cat->lock);
         return -ENOMEM;
     }
     
-    /* Buffer temporaire */
-    tmp = kmalloc(size + 1, GFP_KERNEL);
-    if (!tmp) {
-        kfree(msg);
-        ret = -ENOMEM;
-        mutex_unlock(&cat->lock);
-        return ret;    
-    }
     
     /* copie user → buffer temporaire */
-    if (copy_from_user(tmp, buf, size)) {
+    if (copy_from_user(msg->data, buf, size)) {
         kfree(msg);
-        kfree(tmp);
         ret = -EFAULT;
         mutex_unlock(&cat->lock);
         return ret;
     }
 
-    /* Pas de '\0' garanti en write() → on le force */
-
-    tmp[size] = '\0';
-        
-    if (strnlen(tmp, size + 1) != size) {
-        kfree(msg);
-        kfree(tmp);
-        ret = -EINVAL;
-        mutex_unlock(&cat->lock);
-        return ret;
-    }
-    
-    memcpy(msg->data, tmp, size);
-    if (size < cat->max_msg_size)
-        msg->data[size] = '\0';
-    
-    kfree(tmp);
     
     msg->len = size;
     msg->remaining = cat->subscribers_count;

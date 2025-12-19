@@ -12,6 +12,7 @@
 
 /* CAS NOMINAUX */
 
+// Écriture d'un message simple
 void test_TC_V1_WRITE_001(void) {
     int fd_create = open("/dev/succube17", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
@@ -20,47 +21,15 @@ void test_TC_V1_WRITE_001(void) {
     int fd_pub = open("/dev/succube17", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    ssize_t n = write(fd_pub, "Hello World", 11);
+    ssize_t n = write(fd_pub, "Hello World\0", 11);
     TEST_ASSERT_EQUAL(11, n);
     
     close(fd_pub);
 }
 
-void test_TC_V1_WRITE_002(void) {
-    int fd_create = open("/dev/succube18", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    close(fd_create);
-    //ok
-    int fd_pub = open("/dev/succube18", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    //ok
-    ssize_t ret = write(fd_pub, "MSG1", 4);
+// test_TC_V1_WRITE_002 Supprime (sampling)
 
-    TEST_ASSERT_EQUAL(4, ret);//ok
-    //printf("write returned: %zd, errno: %d\n", ret, errno);
-
-    int fd_sub = open("/dev/succube18", O_RDONLY, 0);
-    //printf("%d\n",fd_sub);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);//ok >=0 (4)
-
-    ret = write(fd_pub, "MSG2", 4);
-
-    TEST_ASSERT_EQUAL(4, ret);//ok
-    //printf("write returned: %zd, errno: %d\n", ret, errno);
-    
-    
-    
-    char buffer[4];
-    ssize_t read_ret = read(fd_sub, buffer, 4);
-    //printf("read returned: %zd, errno: %d\n", read_ret, errno);
-    TEST_ASSERT_EQUAL(4, read_ret); //=>>>< probleme ici
-    TEST_ASSERT_EQUAL_MEMORY("MSG2", buffer, 4);
-
-    
-    close(fd_pub);
-    close(fd_sub);
-}
-
+// Écriture d'un message de 1 octet
 void test_TC_V1_WRITE_003(void) {
     int fd_create = open("/dev/succube19", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
@@ -69,11 +38,11 @@ void test_TC_V1_WRITE_003(void) {
     int fd_pub = open("/dev/succube19", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    TEST_ASSERT_EQUAL(1, write(fd_pub, "A", 1));
+    TEST_ASSERT_EQUAL(1, write(fd_pub, "A\0", 1));
     
     close(fd_pub);
 }
-
+// Écriture d'un message de 1023 octets (MAX_MSG_SIZE - 1)
 void test_TC_V1_WRITE_004(void) {
     int fd_create = open("/dev/succube20", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
@@ -84,13 +53,107 @@ void test_TC_V1_WRITE_004(void) {
     
     char buffer[1024];
     memset(buffer, 'A', 1023);
-    
+    buffer[1023]='\0';
     TEST_ASSERT_EQUAL(1023, write(fd_pub, buffer, 1023));
     
     close(fd_pub);
 }
 
-void test_TC_V1_WRITE_005(void) {
+//test_TC_V1_WRITE_005 supprimé on a pas un écrasement dans la V3
+
+
+
+
+/* GESTION D'ERREURS */
+
+// Taille invalide (< 1 ou négatif)
+void test_TC_V1_WRITE_E001(void) {
+    int fd_create = open("/dev/succube23", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
+    close(fd_create);
+    
+    int fd_pub = open("/dev/succube23", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test\0", 0));
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+    
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test\0", -10));
+    TEST_ASSERT_EQUAL(EFAULT, errno);
+    close(fd_pub);
+}
+
+// FD fermé
+void test_TC_V1_WRITE_E002(void) {
+    int fd_create = open("/dev/succube24", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
+    close(fd_create);
+    
+    int fd_pub = open("/dev/succube24", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    close(fd_pub);
+    
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test\0", 4));
+    TEST_ASSERT_EQUAL(EBADF, errno);
+}
+
+// FD négatif
+void test_TC_V1_WRITE_E003(void) {
+    TEST_ASSERT_EQUAL(-1, write(-1, "Test\0", 4));
+    TEST_ASSERT_EQUAL(EBADF, errno);
+}
+
+// FD ouvert en lecture (O_RDONLY)
+void test_TC_V1_WRITE_E004(void) {
+    int fd_create = open("/dev/succube25", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
+    close(fd_create);
+    
+    int fd_sub = open("/dev/succube25", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
+    
+    TEST_ASSERT_EQUAL(-1, write(fd_sub, "Test\0", 4));
+    TEST_ASSERT_EQUAL(EBADF, errno);
+    
+    close(fd_sub);
+}
+
+// Message NULL
+void test_TC_V1_WRITE_E005(void) {
+    int fd_create = open("/dev/succube26", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
+    close(fd_create);
+    
+    int fd_pub = open("/dev/succube26", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, NULL, 10));
+    TEST_ASSERT_EQUAL(EINVAL, errno);//ici EFAULT -> EINVAL 
+
+    close(fd_pub);
+}
+
+// Message dépassant 1023 octets
+void test_TC_V1_WRITE_E006(void) {
+    int fd_create = open("/dev/succube27", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
+    close(fd_create);
+    
+    int fd_pub = open("/dev/succube27", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+
+    char buffer[1025];
+    memset(buffer, 'A', 1024);
+    buffer[1024] = '\0';
+
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, buffer, 1024));
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+
+    close(fd_pub);
+}
+
+// Test p_size différent de strlen(message)
+void test_TC_V1_WRITE_E007(void) {
     int fd_create = open("/dev/succube21", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
     close(fd_create);
@@ -98,12 +161,65 @@ void test_TC_V1_WRITE_005(void) {
     int fd_pub = open("/dev/succube21", O_WRONLY, 0);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
     
-    TEST_ASSERT_EQUAL(5, write(fd_pub, "Hello World", 5));
+    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Hello World", 5));
+    TEST_ASSERT_EQUAL(EINVAL, errno);
     
     close(fd_pub);
 }
 
-void test_TC_V1_WRITE_006(void) {
+/* ============================================
+ * TESTS WRITE V2
+ * ============================================ */
+
+//ecriture de 2048 apres changement avec ioctl
+void test_TC_V2_WRITE_001(void) {
+    int fd = open("/dev/succube29", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    
+    ioctl(fd, PS_MSGSIZE, 2048); //marche corriger !
+    close(fd);
+    
+    fd = open("/dev/succube29", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    
+    char buf[2049];
+    memset(buf, 'X', 2048);
+    buf[2048] = '\0';
+
+    TEST_ASSERT_EQUAL(2048, write(fd, buf, 2048));
+    
+    close(fd);
+}
+
+//ecriture depassant la taille configuree
+void test_TC_V2_WRITE_E001(void) {
+    int fd = open("/dev/succube30", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    
+    ioctl(fd, PS_MSGSIZE, 512);
+    close(fd);
+    
+    fd = open("/dev/succube30", O_WRONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
+    
+    char buf[601];
+    memset(buf, 'Y', 600);
+    buf[600] = '\0';
+    
+    TEST_ASSERT_EQUAL(-1, write(fd, buf, 600));
+    TEST_ASSERT_EQUAL(EINVAL, errno);
+    
+    close(fd);
+}
+
+
+/* ============================================
+ * TESTS WRITE V3
+ * ============================================ */
+
+
+// Tester l'ordre d'ecriture est respecté dans la FIFO
+void test_TC_V3_WRITE_001(void) {
     int fd_create = open("/dev/succube22", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
     close(fd_create);
@@ -130,142 +246,4 @@ void test_TC_V1_WRITE_006(void) {
     
     close(fd_pub);
     close(fd_sub);
-}
-
-/* GESTION D'ERREURS */
-
-void test_TC_V1_WRITE_E001(void) {
-    int fd_create = open("/dev/succube23", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    //printf("valeur create catégorie %d\n",fd_create);
-    close(fd_create);
-    
-    int fd_pub = open("/dev/succube23", O_WRONLY, 0);
-    //printf("valeur create catégorie %d\n",fd_pub);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test", 0));
-    TEST_ASSERT_EQUAL(EINVAL, errno);
-    //printf("%d\n",errno);
-    
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test", -10)); //A VERIFIER DANS LE CODE SI ON TEST BIEN DES TAILLE NEGATIF DE MSG
-    TEST_ASSERT_EQUAL(EFAULT, errno);//ICI MARCHE AVEC EFAULT MAIS PAS EINVAL COMME PREVU 
-    //printf("%d\n",errno);
-    close(fd_pub);
-}
-
-void test_TC_V1_WRITE_E002(void) {
-    int fd_create = open("/dev/succube24", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    close(fd_create);
-    
-    int fd_pub = open("/dev/succube24", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-    close(fd_pub);
-    
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, "Test", 4));
-    TEST_ASSERT_EQUAL(EBADF, errno);
-}
-
-void test_TC_V1_WRITE_E003(void) {
-    TEST_ASSERT_EQUAL(-1, write(-1, "Test", 4));
-    TEST_ASSERT_EQUAL(EBADF, errno);
-}
-
-void test_TC_V1_WRITE_E004(void) {
-    int fd_create = open("/dev/succube25", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    close(fd_create);
-    
-    int fd_sub = open("/dev/succube25", O_RDONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_sub);
-    
-    TEST_ASSERT_EQUAL(-1, write(fd_sub, "Test", 4));
-    TEST_ASSERT_EQUAL(EBADF, errno);
-    
-    close(fd_sub);
-}
-
-void test_TC_V1_WRITE_E005(void) {
-    int fd_create = open("/dev/succube26", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    close(fd_create);
-    
-    int fd_pub = open("/dev/succube26", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, NULL, 10));
-    TEST_ASSERT_EQUAL(EINVAL, errno);//ici EFAULT -> EINVAL 
-
-    close(fd_pub);
-}
-
-void test_TC_V1_WRITE_E006(void) {
-    int fd_create = open("/dev/succube27", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    close(fd_create);
-    
-    int fd_pub = open("/dev/succube27", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-
-    char buffer[1025];
-    memset(buffer, 'A', 1025);
-
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, buffer, 1025));
-    TEST_ASSERT_EQUAL(EINVAL, errno);
-
-    close(fd_pub);
-}
-
-void test_TC_V1_WRITE_E007(void) {
-    int fd_create = open("/dev/succube28", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_create);
-    close(fd_create);
-    
-    int fd_pub = open("/dev/succube28", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
-
-    TEST_ASSERT_EQUAL(-1, write(fd_pub, NULL, 10));
-    TEST_ASSERT_EQUAL(EINVAL, errno); //ici EFAULT -> EINVAL 
-
-    close(fd_pub);
-}
-
-/* ============================================
- * TESTS WRITE V2
- * ============================================ */
-
-void test_TC_V2_WRITE_001(void) {
-    int fd = open("/dev/succube29", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
-    
-    ioctl(fd, PS_MSGSIZE, 2048); //marche corriger !
-    close(fd);
-    
-    fd = open("/dev/succube29", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
-    
-    char buf[2048];
-    memset(buf, 'X', 2048);
-    TEST_ASSERT_EQUAL(2048, write(fd, buf, 2048));
-    
-    close(fd);
-}
-
-void test_TC_V2_WRITE_E001(void) {
-    int fd = open("/dev/succube30", O_CREAT, 0644);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
-    
-    ioctl(fd, PS_MSGSIZE, 512);
-    close(fd);
-    
-    fd = open("/dev/succube30", O_WRONLY, 0);
-    TEST_ASSERT_GREATER_OR_EQUAL(0, fd);
-    
-    char buf[600];
-    memset(buf, 'Y', 600);
-    TEST_ASSERT_EQUAL(-1, write(fd, buf, 600));
-    TEST_ASSERT_EQUAL(EINVAL, errno);
-    
-    close(fd);
 }

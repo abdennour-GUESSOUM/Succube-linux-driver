@@ -5,7 +5,7 @@
 #include <string.h>
 /* CAS NOMINAUX */
 
-// Fermeture normale d'un publisher + test libération pour nouveau publisher
+// Fermeture normale d'un publisher 
 void test_TC_V1_CLOSE_001(void) {
     int fd_pub1 = open("/dev/succube64", O_CREAT, 0644);
     TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub1);
@@ -121,4 +121,40 @@ void test_TC_V1_CLOSE_E003(void) {
     int ret = close(99999);
     TEST_ASSERT_EQUAL(-1, ret);
     TEST_ASSERT_EQUAL(EBADF, errno);
+}
+
+
+/* ============================================
+ * TESTS CLOSE V3
+ * ============================================ */
+// Fermeture subscriber avec messages non lus
+void test_TC_V3_CLOSE_001(void) {
+    int fd_pub = open("/dev/succube96", O_CREAT, 0644);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    close(fd_pub);
+    
+    fd_pub = open("/dev/succube96", O_WRONLY, 0);
+    int fd_sub1 = open("/dev/succube96", O_RDONLY, 0);
+    int fd_sub2 = open("/dev/succube96", O_RDONLY, 0);
+    TEST_ASSERT_GREATER_OR_EQUAL(0, fd_pub);
+    
+    for (int i = 1; i <= 5; i++) {
+        char msg[4];
+        snprintf(msg, 4, "M%02d", i);
+        write(fd_pub, msg, 3);
+    }
+    
+    char buf[3];
+    TEST_ASSERT_EQUAL(3, read(fd_sub1, buf, 3));
+    TEST_ASSERT_EQUAL(3, read(fd_sub1, buf, 3));
+    TEST_ASSERT_EQUAL(3, read(fd_sub2, buf, 3));
+    
+    close(fd_sub2);
+    
+    for (int i = 0; i < 3; i++) {
+        TEST_ASSERT_EQUAL(3, read(fd_sub1, buf, 3));
+    }
+    
+    close(fd_pub);
+    close(fd_sub1);
 }
