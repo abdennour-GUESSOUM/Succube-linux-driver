@@ -17,14 +17,6 @@
 //EAGAIN = try again
 //ENAMETOOLONG = file name too long 
 
-// TODOS :
-// VERIFIER QUE P_MODE N'EST PAS NULL 
-// REVOIR LE TRUC DE MAX DE SORTE QU'IL SOIT DYNAMIQUE S'IL LE FAUT ------------DONE(on en a pas besoin)
-// REVOIR L'EXCLUSION MUTUELLE S'IL LE FAUT EN CAS D'INTERRUPTIONS
-// REVOIR LQUE LA TAILLE DE P_SIZE = STRLENGHT(P_MESSAGE)-----------------------DONE
-// REVOIR LA GESION DU \0----------------------------------DONE
-// ECRIRE LA DOCUMENTATION
-
 /***********************OPEN*********************/
 int open(char* p_categorie, int p_options, int p_mode) {
 //TEST SUR LE NOM DE LA CATEGORIE
