@@ -1,12 +1,16 @@
-# TODO:
-- Les contraintes sur fd dans write et read et close
-- Mettre p_option de open en paragraphe
-- Tabulation
-- Relire les ernnos
-- Remplir compilation et execution
+# Succube – Version 1:  Bibliothèque Publisher / Subscriber (mode sampling)
 
-# Succube – Version 1
-## Bibliothèque Publisher / Subscriber (mode sampling)
+## Table des matières
+1. [Description](#1-description)
+2. [Architecture globale](#2-architecture-globale)
+3. [Structures de données](#3-structures-de-données)
+4. [API](#4-api)
+   - [OPEN](#open)
+   - [WRITE](#write)
+   - [READ](#read)
+   - [CLOSE](#close)
+   - [IOCTL](#ioctl)
+5. [Conclusion](#5-conclusion)
 
 ## 1. DESCRIPTION
 
@@ -18,30 +22,38 @@ catégorie.
 Le mécanisme repose sur un mode sampling : seule la dernière valeur écrite
 est mémorisée.
 
-## 2. Structures de données
+## 2. Architecture globale
+
+La figure suivante présente l’architecture générale de la bibliothèque
+Succube V1, mettant en évidence les interactions entre les processus
+utilisateurs, l’API Pub/Sub et les structures internes.
+
+<p align="center">
+  <img src="./images/Architecture global.png" alt="Architecture globale Succube V1">
+</p>
+
+## 3. Structures de données
 
 ### Canal (category_t)
 
-Le canal est représenté par un tableau de structure `category_t` contenant :
+Le canal est représenté par un tableau de structure `category_t` comme le montre la figure suivante :
 
-- le nom de la catégorie
-- le dernier message écrit
-- la taille du message
-- le descripteur du publisher
-- les descripteurs des subscribers
-- l’état de lecture de chaque subscriber
-
+<p align="center">
+  <img src="./images/struc_categorie.png" alt="Structures de données Succube V1">
+</p>
 ### Table des descripteurs
 
 Les descripteurs retournés par `open()` sont gérés par une table interne
 associant un FD à une catégorie.
 
-## 3. API
+
+
+## 4. API
 ### OPEN
 
 #### NOM
 
-**open** — création et ouverture d’une catégorie Publisher / Subscriber
+ **open** — création et ouverture d’une catégorie Publisher / Subscriber
 
 ---
 
@@ -72,27 +84,11 @@ Contraintes :
 Mode d’ouverture de la catégorie. Une seule des valeurs suivantes est autorisée :
 
 *   **O_CREAT**
-    Crée une nouvelle catégorie et ouvre un descripteur en tant que publisher.
-
-    1.  vérifie que la catégorie n’existe pas déjà
-    2.  crée une nouvelle structure `category_t`
-    3.  alloue un descripteur associé au publisher
-    4.  initialise le champ `publisher_fd`
-
+L’option O_CREAT permet de créer une nouvelle catégorie et d’ouvrir un descripteur en tant que publisher. Lors de cet appel, la fonction vérifie d’abord que la catégorie n’existe pas déjà. Si ce n’est pas le cas, une nouvelle structure category_t est créée, un descripteur est alloué au publisher, puis ce descripteur est enregistré dans le champ publisher_fd de la catégorie nouvellement créée.
 *   **O_WRONLY**
-    Ouvre une catégorie existante en tant que publisher.
-
-    1.  vérifie que la catégorie existe
-    2.  vérifie qu’aucun publisher n’est déjà associé
-    3.  alloue un nouveau descripteur
-    4.  associe ce descripteur comme `publisher_fd`
-
+L’option O_WRONLY permet d’ouvrir une catégorie existante en tant que publisher. La fonction vérifie que la catégorie demandée existe et qu’aucun publisher n’y est déjà associé. Si ces conditions sont satisfaites, un nouveau descripteur est alloué et associé comme publisher_fd de la catégorie.
 *   **O_RDONLY**
-    Ouvre une catégorie existante en tant que subscriber.
-    1.  vérifie que la catégorie existe
-    2.  vérifie que le nombre maximal de subscribers n’est pas atteint
-    3.  alloue un nouveau descripteur
-    4.  enregistre ce descripteur dans le tableau des `subscribers`
+L’option O_RDONLY permet d’ouvrir une catégorie existante en tant que subscriber. La fonction commence par vérifier que la catégorie existe et que le nombre maximal de subscribers n’est pas atteint. Un nouveau descripteur est ensuite alloué et enregistré dans le tableau des subscribers de la catégorie, permettant ainsi au processus appelant de recevoir les messages publiés.
 
 Toute combinaison d’options ou toute valeur non supportée entraîne une erreur.
 
@@ -115,6 +111,8 @@ La fonction open() peut échouer et positionner errno avec l’une des valeurs s
     *   paramètre invalide
     *   option non supportée
     *   nom de catégorie invalide
+*   **ENAMETOOLONG**
+    *   nom de catégorie long (supérieur à 64)
 *   **EEXIST**
     La catégorie existe déjà lors d’un appel avec O_CREAT.
 *   **ENOENT**
@@ -125,12 +123,11 @@ La fonction open() peut échouer et positionner errno avec l’une des valeurs s
     Le nombre maximal de subscribers (4) est atteint.
 *   **EMFILE**
     La table interne des descripteurs est pleine.
-
-#### NOTES
-*   Une catégorie ne peut avoir qu’un seul publisher.
-*   Les subscribers sont limités à 4 par catégorie.
-
-
+   
+<p align="center">
+  <img src="./images/open_v1.png" alt="Open Succube V1">
+</p>
+---
 ### WRITE
 
 #### NOM
@@ -156,12 +153,16 @@ Le service est orienté message : chaque appel à write() écrit un message comp
 **p_fd**
 Descripteur de fichier logique retourné par open() lors de l’ouverture de la catégorie en tant que publisher.
 
+Contraintes :
+* doit être existant
+* doit être celui d'un publihser
+
 **p_message**
 Pointeur vers le message à écrire dans la catégorie.
 
 Contraintes :
 *   ne doit pas être NULL
-*   ne doit pas contenir de caractère `\0` 
+*   doit contenir de caractère `\0` 
 *   la taille réelle du message doit correspondre exactement à p_size
 
 **p_size**
@@ -169,7 +170,7 @@ Taille du message à écrire, exprimée en octets.
 
 Contraintes :
 *   doit être strictement supérieure à 0
-*   doit être inférieure ou égale à la taille maximale autorisée (1024)
+*   doit être inférieure ou égale à la taille maximale autorisée (1023)
 *   doit être égale à la taille réelle du message
 
 #### VALEUR DE RETOUR
@@ -191,11 +192,14 @@ La fonction write() peut échouer et positionner errno avec l’une des valeurs 
     *   p_size ne correspond pas à la taille réelle du message
 
 #### NOTES
-*   Seul le publisher d’une catégorie est autorisé à écrire.
 *   L’écriture d’un message remplace systématiquement le message précédent et l’état de lecture de tous les subscribers est réinitialisé.
 *   Les subscribers peuvent perdre des messages si le publisher écrit plus rapidement qu’ils ne lisent (mode sampling).
 
+<p align="center">
+  <img src="./images/write_v1.png" alt="Write Succube V1">
+</p>
 
+---
 ### READ
 
 #### NOM
@@ -222,6 +226,10 @@ Chaque subscriber ne peut lire qu’une seule fois un message donné. Toute tent
 **p_fd**
 Descripteur de fichier logique retourné par open() lors de l’ouverture de la catégorie en tant que subscriber.
 
+Contraintes :
+* doit être existant
+* doit être celui d'un subscriber
+
 **p_message**
 Pointeur vers un buffer fourni par l’appelant dans lequel le message sera copié.
 
@@ -234,7 +242,7 @@ Taille demandée pour la lecture, exprimée en octets.
 
 Contraintes :
 *   doit être strictement supérieure à 0
-*   doit être inférieure ou égale à la taille maximale autorisée (1024)
+*   doit être inférieure ou égale à la taille maximale autorisée (1023)
 *   doit être exactement égale à la taille effective du message stocké
 
 #### VALEUR DE RETOUR
@@ -260,11 +268,14 @@ La fonction read() peut échouer et positionner errno avec l'une des valeurs sui
     le subscriber a déjà lu le message courant
 
 #### NOTES
-*   Seuls les subscribers peuvent appeler read().
 *   Un message ne peut être lu qu'une seule fois par subscriber.
 *   L'appel à read() est non bloquant : en absence de message, une erreur est immédiatement retournée.
 
+<p align="center">
+  <img src="./images/read_v1.png" alt="Read Succube V1">
+</p>
 
+---
 ### CLOSE
 
 #### NOM
@@ -294,6 +305,9 @@ Le descripteur est ensuite libéré de la table interne des descripteurs et devi
 **p_fd**
 Descripteur de fichier logique retourné par un appel réussi à open().
 
+Contraintes :
+* doit être existant
+
 #### VALEUR DE RETOUR
 **En cas de succès :**
 Retourne 0.
@@ -310,6 +324,12 @@ La fonction close() peut échouer et positionner errno avec l'une des valeurs su
 *   Un appel à close() invalide définitivement le descripteur.
 *   Après fermeture du publisher, la catégorie reste accessible.
 
+
+<p align="center">
+  <img src="./images/close_v1.png" alt="Close Succube V1">
+</p>
+
+---
 ### IOCTL
 
 #### NOM
@@ -346,24 +366,7 @@ La fonction ioctl() positionne systématiquement :
 *   **ENOSYS** – opération non implémentée
 
 
-## 4. ORGANISATION DU CODE
-
-- `pubsub.c` : implémentation de l’API
-- `categories.c` : gestion des catégories
-- `fdtable.c` : gestion des descripteurs
-
-## 5. Compilation et execution
-
-A remplir
 
 
-## 6. EXEMPLE d'utilisation
-
-```c
-int fd_pub = open("chat", O_CREAT, 0644);
-write(fd_pub, "Hello", 5);
-
-int fd_sub = open("chat", O_RDONLY, 0);
-char buf[8];
-read(fd_sub, buf, 5);
-```
+## 5. Conclusion
+Toutes les exigences ont été respectées à l’exception de V1-E21, qui est contradictoire avec V1-E18. En effet, V1-E21 autorise read() à retourner le nombre d’octets effectivement lus dans la limite de la taille du message, tandis que V1-E18 impose un échec de l’appel lorsque p_size est différent de la taille effective du message. Pour la version 1, le choix retenu est de respecter V1-E18, afin de garantir une lecture strictement orientée message et d’éviter toute ambiguïté liée aux lectures partielles. Par ailleurs, conformément aux échanges avec le client, l’exigence V1-E4 relative à la gestion des permissions n’est pas prise en compte dans cette version.
