@@ -23,11 +23,6 @@
 
 #define MAX_CATEGORIES 100
 
-//TODO 
-//Gerer les pmods 
-//Verifier le cas de O_WRONLY | O_RDONLY
-//containerof----------------DONE
-// Faire un shell pour la conpilation où on peut modifier le MAX_CATEGORIES
 
 /* =======================
  * Structure catégorie (canal)
@@ -293,12 +288,12 @@ static ssize_t ps_write(struct file *filp,
                         size_t size,
                         loff_t *ppos)
 {
-    pr_info("JE COMMENCE LE WRITE");
     struct ps_category *cat;
     ssize_t ret;
     int i;
     int is_publisher = 0;
-
+    
+    //pr_info("JE COMMENCE LE WRITE");
     /* Récupération de la catégorie et tester l'existance de filp en meme temps*/
     cat = filp->private_data;
     if (!cat){

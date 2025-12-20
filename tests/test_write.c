@@ -197,7 +197,7 @@ void test_TC_V1_WRITE_E006(void) {
 
     char buffer[1025];
     memset(buffer, 'A', 1024);
-    buffer[1024] = "\0";
+    buffer[1024] = '\0';
 
     TEST_ASSERT_EQUAL(-1, write(fd_pub, buffer, 1024));
     TEST_ASSERT_EQUAL(EINVAL, errno);
